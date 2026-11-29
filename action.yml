@@ -18,7 +18,7 @@ inputs:
     required: false
     default: "80"
   api-key:
-    description: "Optional Liebreich API key (120 req/min + 100% unlocked HTML fixes & contacts). €19 Prepaid Wallet (500 Pro calls, never expires): https://liebreichsoftware.com/pricing/?plan=agent-credits-19 or €49/mo API Pro: https://liebreichsoftware.com/pricing/?plan=api-pro-49"
+    description: "Optional Liebreich API key (120 req/min + full unmasked HTML fixes & contacts). €19 Prepaid Wallet (500 Pro calls, never expires): https://liebreichsoftware.com/pricing/?plan=agent-credits-19 or €49/mo API Pro: https://liebreichsoftware.com/pricing/?plan=api-pro-49"
     required: false
     default: ""
   artifact-path:

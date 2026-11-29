@@ -59,7 +59,7 @@ jobs:
 2. **`dsgvo`** — **EU GDPR & § 25 TDDDG** pre-consent `Set-Cookie` headers, remote Google Fonts / Adobe Typekit IP leaks (`LG München I, Az. 3 O 17493/22`), unblocked US trackers, CMP banners, and legal notice links.
 3. **`domain`** — **NIS2 / EU DORA** domain cyber hygiene (SPF 10-lookup limit, DMARC enforcement, DNS CAA, TLS 1.3 expiry, HTTP security headers, `/.well-known/security.txt`).
 4. **`website-360`** — Combined 4-pillar **360° Website Legal & Security Audit** (GDPR + WCAG/BFSG + § 5 DDG Imprint + Cyber) in one parallel call.
-5. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (75+ tech stack, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
+5. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 75 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
 
 Every `bfsg`, `dsgvo`, `website-360`, and `company-enrich` response carries a deterministic **Ed25519 `proof` block** verifiable via `https://liebreichsoftware.com/.well-known/jwks.json`, `POST /api/v1/verify-attestation`, or offline in Python (`liebreich-python`) and Node.js (`liebreich-mcp-compliance`).
 
@@ -70,9 +70,9 @@ Every `bfsg`, `dsgvo`, `website-360`, and `company-enrich` response carries a de
 | Tier | Rate Limit | Copy-Paste HTML Fixes & Unmasked Data | Price |
 |---|---:|---|---|
 | **Free Public Tier** (no `api-key`) | `8 req/min` | Full scores + top 2 fixes + Ed25519 proofs | **€0** |
-| **[Prepaid Dev & Agent Wallet](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)** | **`120 req/min`** | **100% unlocked** · `500` Pro calls (`€0.038/call`) · **never expires** | **€19 one-time** |
+| **[Prepaid Dev & Agent Wallet](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)** | **`120 req/min`** | **Full unmasked fixes & contacts** · `500` Pro calls (`€0.038/call`) · **never expires** | **€19 one-time** |
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
-| **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **100% unlocked** · unlimited monthly CI/CD & REST calls | **€49 / month** |
+| **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
 
 ---

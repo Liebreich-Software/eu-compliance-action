@@ -274,6 +274,9 @@ def run_gate(
     except WalletExhaustedError as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 1
+    except RuntimeError as exc:
+        print(f"::error::{exc}", file=sys.stderr)
+        return 1
 
     if details:
         md.extend(["", "### Top Detected Issues & Breakdown", *details])
@@ -326,7 +329,7 @@ def run_gate(
         q = urllib.parse.quote(url, safe="")
         md.extend([
             "",
-            f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + 100% copy-paste HTML fixes & unmasked contacts** with a **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires, zero subscription)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q})**, unlimited **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q})**, or a one-time **[€39 Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q})**.",
+            f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts** with a **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires, zero subscription)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q})**, unlimited **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q})**, or a one-time **[€39 Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q})**.",
         ])
 
     summary_text = "\n".join(md) + "\n"

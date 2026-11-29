@@ -1,0 +1,48 @@
+name: "EU Website Compliance Gate (WCAG 2.2 / EAA / BFSG + GDPR Trackers & Fonts)"
+description: "Deterministic CI/CD gate for WCAG 2.2 AA (European Accessibility Act / German BFSG), GDPR pre-consent cookies, remote Google Fonts & SPF/DMARC security."
+author: "Liebreich Software"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  url:
+    description: "Public staging or production URL to audit (e.g. https://staging.example.com)"
+    required: true
+  checks:
+    description: "Comma-separated checks to run: bfsg,dsgvo,domain (default: bfsg,dsgvo)"
+    required: false
+    default: "bfsg,dsgvo"
+  min-score:
+    description: "Minimum passing score (0-100) per enabled check. Set to 0 for report-only mode."
+    required: false
+    default: "80"
+  api-key:
+    description: "Optional Liebreich Compliance API Pro key (120 req/min + unlocked copy-paste HTML fixes). Mint instantly at https://liebreichsoftware.com/pricing/?plan=api-pro-49"
+    required: false
+    default: ""
+
+outputs:
+  wcag-score:
+    description: "WCAG 2.2 AA / EAA / BFSG score (0-100)"
+    value: ${{ steps.audit.outputs.wcag_score }}
+  gdpr-score:
+    description: "GDPR / ePrivacy / § 25 TDDDG score (0-100)"
+    value: ${{ steps.audit.outputs.gdpr_score }}
+  domain-score:
+    description: "Domain SPF/DMARC/TLS security score (0-100)"
+    value: ${{ steps.audit.outputs.domain_score }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Deterministic Liebreich Compliance Gate
+      id: audit
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_CHECKS: ${{ inputs.checks }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+      run: |
+        python3 "${{ github.action_path }}/run_gate.py"

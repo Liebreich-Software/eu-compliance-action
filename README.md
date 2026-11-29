@@ -1,15 +1,15 @@
-# EU Website Compliance Gate — GitHub Action (`v1.1.0`)
+# EU Website Compliance Gate — GitHub Action (`v1.2.0`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 
-Deterministic, zero-dependency GitHub Action for European web, SaaS, and compliance engineering teams. Catch **European Accessibility Act (EAA / EN 301 549 / WCAG 2.2 AA / German § 14 BFSG)** violations, **GDPR / § 25 TDDDG pre-consent cookies**, **remote Google Fonts IP leaks**, **SPF/DMARC/TLS regressions**, **4-pillar 360° site checks**, and **B2B company/vendor enrichment** on every Pull Request — complete with **cryptographically verified Ed25519 Proof-Carrying Job Summaries & JSON Audit Artifacts**.
+Deterministic, zero-dependency GitHub Action for European web, SaaS, and compliance engineering teams. Catch **European Accessibility Act (EAA / EN 301 549 / WCAG 2.2 AA / German § 14 BFSG)** violations, **GDPR / § 25 TDDDG pre-consent cookies**, **remote Google Fonts IP leaks**, **NIS2 (§ 30 BSIG) / EU DORA supplier risk**, **XRechnung 3.0 & ZUGFeRD (EN 16931) XML/PDF invoice errors**, **4-pillar 360° site checks**, and **B2B company/vendor enrichment** on every Pull Request — with **sticky Pull Request compliance comments, live SVG badges, and cryptographically verified Ed25519 Proof-Carrying Job Summaries & JSON Audit Artifacts**.
 
 Built and operated in Germany by **[Liebreich Software](https://liebreichsoftware.com)**.
 
 ---
 
-## Quick Start (`v1.1.0` — Ed25519 Proof-Carrying CI Gate)
+## Quick Start (`v1.2.0` — Sticky PR Comment Bot + Ed25519 Proofs)
 
 ```yaml
 name: EU Compliance Gate
@@ -20,14 +20,18 @@ on:
 jobs:
   compliance:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # Only needed when comment-on-pr: "true"
     steps:
-      - name: Run Deterministic 360° EU Compliance Gate (with Ed25519 Proof)
+      - name: Run Deterministic EU Compliance Gate (with Sticky PR Comment & Ed25519 Proof)
         id: gate
         uses: Liebreich-Software/eu-compliance-action@v1
         with:
           url: "https://your-staging-site.example.com"
-          checks: "bfsg,dsgvo,domain"   # Also supports: website-360, company-enrich
+          checks: "bfsg,dsgvo,domain"   # Also supports: website-360, nis2, company-enrich, erechnung
           min-score: "80"
+          comment-on-pr: "true"
           verify-attestation: "true"
           artifact-path: "liebreich-compliance-report.json"
           # Optional for 120 req/min + 100% unlocked HTML fixes (€19 Wallet or €49/mo API Pro):
@@ -41,14 +45,16 @@ jobs:
           path: ${{ steps.gate.outputs.artifact-path }}
 ```
 
-### 360° + B2B Vendor Enrichment Example
+### NIS2 / DORA Supplier Check + XRechnung / ZUGFeRD CI Validation
 ```yaml
-      - name: 360° Audit + Vendor Enrichment
+      - name: NIS2 Vendor Risk & XRechnung EN 16931 Invoice Gate
         uses: Liebreich-Software/eu-compliance-action@v1
         with:
           url: "https://vendor.example.com"
-          checks: "website-360,company-enrich"
+          checks: "nis2,erechnung"
+          erechnung-file: "tests/fixtures/sample-xrechnung.xml"
           min-score: "75"
+          comment-on-pr: "true"
 ```
 
 ---
@@ -59,9 +65,11 @@ jobs:
 2. **`dsgvo`** — **EU GDPR & § 25 TDDDG** pre-consent `Set-Cookie` headers, remote Google Fonts / Adobe Typekit IP leaks (`LG München I, Az. 3 O 17493/22`), unblocked US trackers, CMP banners, and legal notice links.
 3. **`domain`** — **NIS2 / EU DORA** domain cyber hygiene (SPF 10-lookup limit, DMARC enforcement, DNS CAA, TLS 1.3 expiry, HTTP security headers, `/.well-known/security.txt`).
 4. **`website-360`** — Combined 4-pillar **360° Website Legal & Security Audit** (GDPR + WCAG/BFSG + § 5 DDG Imprint + Cyber) in one parallel call.
-5. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 75 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
+5. **`nis2`** — 4-layer **NIS2 (§ 30 BSIG) & EU DORA Supplier KYB + Cyber Risk Dossier** (DMARC/TLS, DACH Impressum, EU VIES VAT & GLEIF LEI).
+6. **`erechnung`** — **XRechnung 3.0 & ZUGFeRD / Factur-X (EN 16931)** RAM-only XML/PDF invoice validator in CI (`erechnung-file`).
+7. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 89 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
 
-Every `bfsg`, `dsgvo`, `website-360`, and `company-enrich` response carries a deterministic **Ed25519 `proof` block** verifiable via `https://liebreichsoftware.com/.well-known/jwks.json`, `POST /api/v1/verify-attestation`, or offline in Python (`liebreich-python`) and Node.js (`liebreich-mcp-compliance`).
+Every signed response carries a deterministic **Ed25519 `proof` block** verifiable via `https://liebreichsoftware.com/.well-known/jwks.json`, `POST /api/v1/verify-attestation`, or offline in Python (`pip install liebreich`) and Node.js (`npx -y liebreich-mcp-compliance`).
 
 ---
 

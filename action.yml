@@ -1,5 +1,5 @@
 name: "EU Website Compliance Gate (WCAG 2.2 / EAA / BFSG + GDPR + Ed25519 Proofs)"
-description: "Deterministic CI/CD gate for WCAG 2.2 AA (EAA/BFSG), GDPR cookies & Google Fonts, 360° site checks, B2B company enrichment & Ed25519 proof-carrying artifacts."
+description: "CI/CD gate for WCAG 2.2 AA (EAA/BFSG), GDPR trackers, 360° site checks, B2B enrichment & Ed25519 proof artifacts."
 author: "Liebreich Software"
 branding:
   icon: "shield"

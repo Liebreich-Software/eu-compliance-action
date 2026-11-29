@@ -1,5 +1,5 @@
-name: "EU Website Compliance Gate (WCAG 2.2 / EAA / BFSG + GDPR Trackers & Fonts)"
-description: "Deterministic CI/CD gate for WCAG 2.2 AA (European Accessibility Act / German BFSG), GDPR pre-consent cookies, remote Google Fonts & SPF/DMARC security."
+name: "EU Website Compliance Gate (WCAG 2.2 / EAA / BFSG + GDPR + Ed25519 Proofs)"
+description: "Deterministic CI/CD gate for WCAG 2.2 AA (EAA/BFSG), GDPR cookies & Google Fonts, 360° site checks, B2B company enrichment & Ed25519 proof-carrying artifacts."
 author: "Liebreich Software"
 branding:
   icon: "shield"
@@ -7,20 +7,28 @@ branding:
 
 inputs:
   url:
-    description: "Public staging or production URL to audit (e.g. https://staging.example.com)"
+    description: "Public staging/production URL or domain to audit (e.g. https://staging.example.com)"
     required: true
   checks:
-    description: "Comma-separated checks to run: bfsg,dsgvo,domain (default: bfsg,dsgvo)"
+    description: "Comma-separated checks to run: bfsg, dsgvo, domain, website-360, company-enrich (default: bfsg,dsgvo)"
     required: false
     default: "bfsg,dsgvo"
   min-score:
-    description: "Minimum passing score (0-100) per enabled check. Set to 0 for report-only mode."
+    description: "Minimum passing score (0-100) per scored check. Set to 0 for report-only mode."
     required: false
     default: "80"
   api-key:
-    description: "Optional Liebreich Compliance API Pro key (120 req/min + unlocked copy-paste HTML fixes). Mint instantly at https://liebreichsoftware.com/pricing/?plan=api-pro-49"
+    description: "Optional Liebreich API key (120 req/min + 100% unlocked HTML fixes & contacts). €19 Prepaid Wallet (500 Pro calls, never expires): https://liebreichsoftware.com/pricing/?plan=agent-credits-19 or €49/mo API Pro: https://liebreichsoftware.com/pricing/?plan=api-pro-49"
     required: false
     default: ""
+  artifact-path:
+    description: "Path to write the proof-carrying JSON compliance artifact (set empty to skip file output)."
+    required: false
+    default: "liebreich-compliance-report.json"
+  verify-attestation:
+    description: "Verify attached Ed25519 attestation proofs via POST /api/v1/verify-attestation ('true' or 'false')."
+    required: false
+    default: "true"
 
 outputs:
   wcag-score:
@@ -32,6 +40,18 @@ outputs:
   domain-score:
     description: "Domain SPF/DMARC/TLS security score (0-100)"
     value: ${{ steps.audit.outputs.domain_score }}
+  overall-360-score:
+    description: "4-pillar 360° overall compliance score (0-100)"
+    value: ${{ steps.audit.outputs.overall_360_score }}
+  attestation-verified:
+    description: "Whether all attached Ed25519 cryptographic proofs verified cleanly ('true', 'false', or 'none')"
+    value: ${{ steps.audit.outputs.attestation_verified }}
+  artifact-path:
+    description: "Filesystem path of the generated proof-carrying JSON artifact"
+    value: ${{ steps.audit.outputs.artifact_path }}
+  credits-remaining:
+    description: "Remaining prepaid wallet credits if using a €19 Agent/Dev Wallet key"
+    value: ${{ steps.audit.outputs.credits_remaining }}
 
 runs:
   using: "composite"
@@ -44,5 +64,7 @@ runs:
         INPUT_CHECKS: ${{ inputs.checks }}
         INPUT_MIN_SCORE: ${{ inputs.min-score }}
         INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_ARTIFACT_PATH: ${{ inputs.artifact-path }}
+        INPUT_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
       run: |
         python3 "${{ github.action_path }}/run_gate.py"

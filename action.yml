@@ -10,9 +10,13 @@ inputs:
     description: "Public staging/production URL or domain to audit (e.g. https://staging.example.com)"
     required: true
   checks:
-    description: "Comma-separated checks to run: bfsg, dsgvo, domain, website-360, company-enrich (default: bfsg,dsgvo)"
+    description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung (default: bfsg,dsgvo)"
     required: false
     default: "bfsg,dsgvo"
+  erechnung-file:
+    description: "Optional local path to an XRechnung 3.0 XML or ZUGFeRD/Factur-X PDF invoice to validate when 'erechnung' check is enabled."
+    required: false
+    default: ""
   min-score:
     description: "Minimum passing score (0-100) per scored check. Set to 0 for report-only mode."
     required: false
@@ -29,6 +33,14 @@ inputs:
     description: "Verify attached Ed25519 attestation proofs via POST /api/v1/verify-attestation ('true' or 'false')."
     required: false
     default: "true"
+  comment-on-pr:
+    description: "Post or update a sticky Pull Request compliance summary comment with live Ed25519 proof & badge ('true' or 'false')."
+    required: false
+    default: "false"
+  github-token:
+    description: "GitHub token used when comment-on-pr is 'true' (defaults to github.token; requires pull-requests: write)."
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   wcag-score:
@@ -43,6 +55,12 @@ outputs:
   overall-360-score:
     description: "4-pillar 360° overall compliance score (0-100)"
     value: ${{ steps.audit.outputs.overall_360_score }}
+  nis2-score:
+    description: "NIS2 (§ 30 BSIG) / EU DORA supplier risk score (0-100)"
+    value: ${{ steps.audit.outputs.nis2_score }}
+  erechnung-valid:
+    description: "Whether the XRechnung/ZUGFeRD XML/PDF passed EN 16931 validation ('true' or 'false')"
+    value: ${{ steps.audit.outputs.erechnung_valid }}
   attestation-verified:
     description: "Whether all attached Ed25519 cryptographic proofs verified cleanly ('true', 'false', or 'none')"
     value: ${{ steps.audit.outputs.attestation_verified }}
@@ -62,9 +80,12 @@ runs:
       env:
         INPUT_URL: ${{ inputs.url }}
         INPUT_CHECKS: ${{ inputs.checks }}
+        INPUT_ERECHNUNG_FILE: ${{ inputs.erechnung-file }}
         INPUT_MIN_SCORE: ${{ inputs.min-score }}
         INPUT_API_KEY: ${{ inputs.api-key }}
         INPUT_ARTIFACT_PATH: ${{ inputs.artifact-path }}
         INPUT_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         python3 "${{ github.action_path }}/run_gate.py"

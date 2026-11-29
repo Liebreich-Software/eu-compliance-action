@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v1.1.0)."""
+"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v1.2.0)."""
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -16,7 +17,8 @@ from typing import Any, Callable
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.1.0"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.2.0"
+PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
 
 
 class WalletExhaustedError(RuntimeError):
@@ -84,9 +86,16 @@ def _normalize_checks(raw_checks: str) -> list[str]:
         "website-360": "website-360",
         "website360": "website-360",
         "360": "website-360",
+        "nis2": "nis2",
+        "dora": "nis2",
+        "supplier": "nis2",
         "company-enrich": "company-enrich",
         "company_enrich": "company-enrich",
         "enrich": "company-enrich",
+        "erechnung": "erechnung",
+        "xrechnung": "erechnung",
+        "zugferd": "erechnung",
+        "en16931": "erechnung",
     }
     ordered: list[str] = []
     for token in raw_checks.split(","):
@@ -99,10 +108,87 @@ def _normalize_checks(raw_checks: str) -> list[str]:
     return ordered
 
 
+def _default_github_api(
+    method: str,
+    url: str,
+    token: str,
+    payload: dict[str, Any] | None = None,
+    *,
+    timeout: float = 15.0,
+) -> Any:
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": USER_AGENT,
+    }
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        return json.loads(raw) if raw.strip() else {}
+
+
+def _detect_pr_number(env: dict[str, str]) -> int | None:
+    event_path = (env.get("GITHUB_EVENT_PATH") or "").strip()
+    if event_path and Path(event_path).is_file():
+        try:
+            ev = json.loads(Path(event_path).read_text(encoding="utf-8"))
+            pr = ev.get("pull_request")
+            if isinstance(pr, dict) and isinstance(pr.get("number"), int):
+                return pr["number"]
+            num = ev.get("number")
+            if isinstance(num, int):
+                return num
+        except Exception:
+            pass
+    ref = (env.get("GITHUB_REF") or "").strip()
+    parts = ref.split("/")
+    if len(parts) >= 3 and parts[1] == "pull" and parts[2].isdigit():
+        return int(parts[2])
+    return None
+
+
+def post_or_update_pr_comment(
+    env: dict[str, str],
+    markdown_body: str,
+    *,
+    gh_api: Callable[[str, str, str, dict[str, Any] | None], Any] | None = None,
+) -> bool:
+    token = (env.get("INPUT_GITHUB_TOKEN") or env.get("GITHUB_TOKEN") or "").strip()
+    repo = (env.get("GITHUB_REPOSITORY") or "").strip()
+    pr_number = _detect_pr_number(env)
+    if not token or not repo or not pr_number:
+        return False
+    api_base = (env.get("GITHUB_API_URL") or "https://api.github.com").rstrip("/")
+    caller = gh_api or _default_github_api
+    full_body = f"{PR_COMMENT_MARKER}\n{markdown_body}"
+    comments_url = f"{api_base}/repos/{repo}/issues/{pr_number}/comments?per_page=100"
+    try:
+        existing = caller("GET", comments_url, token, None)
+        target_id = None
+        if isinstance(existing, list):
+            for item in existing:
+                if isinstance(item, dict) and PR_COMMENT_MARKER in str(item.get("body") or ""):
+                    target_id = item.get("id")
+                    break
+        if target_id:
+            caller("PATCH", f"{api_base}/repos/{repo}/issues/comments/{target_id}", token, {"body": full_body})
+        else:
+            caller("POST", f"{api_base}/repos/{repo}/issues/{pr_number}/comments", token, {"body": full_body})
+        return True
+    except Exception as exc:
+        print(f"::warning::Could not post PR compliance comment: {exc}", file=sys.stderr)
+        return False
+
+
 def run_gate(
     env: dict[str, str],
     *,
     post_json: Callable[[str, dict[str, Any], str], tuple[dict[str, Any], dict[str, str]]] | None = None,
+    gh_api: Callable[[str, str, str, dict[str, Any] | None], Any] | None = None,
 ) -> int:
     poster = post_json or _default_post_json
     url = (env.get("INPUT_URL") or "").strip()
@@ -114,22 +200,35 @@ def run_gate(
         artifact_path_raw = "liebreich-compliance-report.json"
     artifact_path_str = artifact_path_raw.strip()
     verify_proofs = _parse_bool(env.get("INPUT_VERIFY_ATTESTATION"), default=True)
+    comment_on_pr = _parse_bool(env.get("INPUT_COMMENT_ON_PR"), default=False)
+    erechnung_file_str = (env.get("INPUT_ERECHNUNG_FILE") or "").strip()
     gh_output = env.get("GITHUB_OUTPUT")
     gh_summary = env.get("GITHUB_STEP_SUMMARY")
 
-    if not url:
+    if not url and checks != ["erechnung"]:
         print("::error::Missing required 'url' input.", file=sys.stderr)
         return 1
     if not checks:
         print("::error::No valid checks specified in 'checks' input.", file=sys.stderr)
         return 1
 
+    target_label = url or erechnung_file_str
+    host_for_badge = _extract_host(url) if url else ""
     md = [
-        f"## 🛡️ EU Website Compliance Gate — `{url}`",
+        f"## 🛡️ EU Compliance Gate — `{target_label}`",
         "",
+    ]
+    if host_for_badge:
+        q_host = urllib.parse.quote(host_for_badge, safe="")
+        md.extend([
+            f"[![WCAG 2.2 AA](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=bfsg)](https://liebreichsoftware.com/verify/?domain={q_host}) "
+            f"[![Cyber Hygiene](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=cyber)](https://liebreichsoftware.com/verify/?domain={q_host})",
+            "",
+        ])
+    md.extend([
         "| Check | Score | Grade | Findings | Status |",
         "|---|---:|:-:|---:|---|",
-    ]
+    ])
     failed = False
     details: list[str] = []
     enrichment_lines: list[str] = []
@@ -253,6 +352,57 @@ def run_gate(
                 )
                 check_proof("website-360", res)
 
+            elif chk == "nis2":
+                host = _extract_host(url)
+                res = call_and_track("nis2-supplier-check", {"domain": host})
+                results_by_check["nis2"] = res
+                score = int(res.get("overallRiskScore") or 0)
+                decision = str(res.get("onboardingDecision") or "REVIEW")
+                gaps = res.get("criticalGaps") or []
+                cnt = len(gaps) if isinstance(gaps, list) else 0
+                write_output("nis2_score", score, gh_output)
+                ok = score >= min_score
+                if not ok:
+                    failed = True
+                md.append(f"| **NIS2 (§ 30 BSIG) / EU DORA KYB** | `{score}/100` | **{decision}** | {cnt} | {'✅ PASS' if ok else '❌ FAIL'} |")
+                if gaps:
+                    details.append(f"- **[NIS2/DORA]** Critical gaps: {', '.join(str(g) for g in gaps[:4])}")
+                check_proof("nis2", res)
+
+            elif chk == "erechnung":
+                if not erechnung_file_str:
+                    raise RuntimeError("Check 'erechnung' requires 'erechnung-file' pointing to a local XML or ZUGFeRD PDF.")
+                inv_path = Path(erechnung_file_str)
+                if not inv_path.is_file():
+                    raise RuntimeError(f"erechnung-file not found: {erechnung_file_str}")
+                raw_bytes = inv_path.read_bytes()
+                if inv_path.suffix.lower() == ".pdf" or raw_bytes.startswith(b"%PDF"):
+                    req_payload: dict[str, Any] = {
+                        "pdfBase64": base64.b64encode(raw_bytes).decode("ascii"),
+                        "filename": inv_path.name,
+                    }
+                else:
+                    req_payload = {
+                        "xml": raw_bytes.decode("utf-8", errors="replace"),
+                        "filename": inv_path.name,
+                    }
+                res = call_and_track("erechnung-check", req_payload)
+                results_by_check["erechnung"] = res
+                is_valid = bool(res.get("valid"))
+                fmt = str(res.get("format") or "EN 16931")
+                errs = res.get("errors") or []
+                cnt = len(errs) if isinstance(errs, list) else 0
+                write_output("erechnung_valid", "true" if is_valid else "false", gh_output)
+                if not is_valid:
+                    failed = True
+                md.append(f"| **XRechnung / ZUGFeRD ({fmt})** | `{'100' if is_valid else '0'}/100` | **{'VALID' if is_valid else 'INVALID'}** | {cnt} | {'✅ PASS' if is_valid else '❌ FAIL'} |")
+                for err in (errs or [])[:5]:
+                    if isinstance(err, dict):
+                        details.append(f"- **[EN 16931 `{err.get('ruleId', 'ERR')}`]**: {err.get('message', err)}")
+                    else:
+                        details.append(f"- **[EN 16931]**: {err}")
+                check_proof("erechnung", res)
+
             elif chk == "company-enrich":
                 host = _extract_host(url)
                 res = call_and_track("company-enrich", {"domain": host})
@@ -337,6 +487,8 @@ def run_gate(
     if gh_summary:
         with open(gh_summary, "a", encoding="utf-8") as fh:
             fh.write(summary_text)
+    if comment_on_pr:
+        post_or_update_pr_comment(env, summary_text, gh_api=gh_api)
 
     if failed:
         print(f"::error::Compliance gate failed (minimum required score: {min_score}/100 or invalid Ed25519 attestation).", file=sys.stderr)

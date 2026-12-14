@@ -51,7 +51,7 @@ def _default_post_json(
         if exc.code == 402:
             raise WalletExhaustedError(
                 "Prepaid Liebreich wallet has 0 credits remaining. Top up 500 Pro calls (€19 one-time, never expires): "
-                "https://liebreichsoftware.com/pricing/?plan=agent-credits-19"
+                "https://liebreichsoftware.com/pricing/?plan=agent-credits-19&src=gh_action"
             ) from exc
         raise RuntimeError(f"{path} HTTP {exc.code}: {err_txt}") from exc
 
@@ -479,7 +479,7 @@ def run_gate(
         q = urllib.parse.quote(url, safe="")
         md.extend([
             "",
-            f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts** with a **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires, zero subscription)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q})**, unlimited **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q})**, or a one-time **[€39 Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q})**.",
+            f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts** via instant Stripe checkout: **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q}&src=gh_action)** · **[€39 Quick-Fix Remediation Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q}&src=gh_action)** · **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q}&src=gh_action)**.",
         ])
 
     summary_text = "\n".join(md) + "\n"

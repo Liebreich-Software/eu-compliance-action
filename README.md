@@ -1,4 +1,4 @@
-# EU Website Compliance Gate — GitHub Action (`v1.2.0`)
+# EU Website Compliance Gate — GitHub Action (`v1.2.1`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -44,6 +44,40 @@ jobs:
           name: eu-compliance-attestation
           path: ${{ steps.gate.outputs.artifact-path }}
 ```
+
+### DACH Agency Multi-Shop Matrix (Shopware / Shopify / WooCommerce — BFSG & NIS2)
+Run deterministic **BFSG (WCAG 2.2 AA)** + **DSGVO/TDDDG** + **NIS2** checks across 10–50 client stores on a weekly schedule with Ed25519 proof artifacts:
+
+```yaml
+name: DACH Client-Shop BFSG & Cyber Audit
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  audit-shops:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shop:
+          - "https://client-shop-1.de"
+          - "https://client-shop-2.de"
+    steps:
+      - uses: Liebreich-Software/eu-compliance-action@v1
+        with:
+          url: ${{ matrix.shop }}
+          checks: "bfsg,dsgvo,domain"
+          min-score: "80"
+          verify-attestation: "true"
+          api-key: ${{ secrets.LIEBREICH_API_KEY }}
+```
+
+- **Live 66-Domain DACH BFSG Benchmark (CC-BY-4.0):** <https://liebreichsoftware.com/bfsg-index/>
+- **Agency Multi-Domain Packages (Instant Self-Serve, German Invoice):** [50-Domain Compliance Audit (€199)](https://liebreichsoftware.com/pricing/?plan=nis2-199&src=gh_action_agency) · [360° Bundle (€199)](https://liebreichsoftware.com/pricing/?plan=bundle-360-199&src=gh_action_agency) · [Agency API Pro 120 req/min (€49/mo)](https://liebreichsoftware.com/pricing/?plan=api-pro-49&src=gh_action_agency)
+
+---
 
 ### NIS2 / DORA Supplier Check + XRechnung / ZUGFeRD CI Validation
 ```yaml

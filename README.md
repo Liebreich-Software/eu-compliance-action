@@ -7,6 +7,8 @@ Deterministic, zero-dependency GitHub Action for European web, SaaS, and complia
 
 Built and operated in Germany by **[Liebreich Software](https://liebreichsoftware.com)**.
 
+> **New (Dec 2026):** Read our anonymized **[DACH BFSG / WCAG 2.1 AA Praxis-Teardown (n = 66)](docs/DACH-BFSG-PRAXIS-TEARDOWN-2026.md)** ([Live Ed25519 Index](https://liebreichsoftware.com/bfsg-index/#praxis-teardowns) · [Free Instant Domain Check](https://liebreichsoftware.com/verify/)).
+
 ---
 
 ## Quick Start (`v1.2.0` — Sticky PR Comment Bot + Ed25519 Proofs)

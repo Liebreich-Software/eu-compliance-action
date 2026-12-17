@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -298,6 +300,92 @@ class TestEuComplianceAction(unittest.TestCase):
             self.assertEqual(rc2, 0)
             self.assertEqual(gh_calls_2[1][0], "PATCH")
             self.assertIn("/issues/comments/777", gh_calls_2[1][1])
+
+    def test_erechnung_red_failure_prints_fix_hint_without_dummy_url(self) -> None:
+        with TemporaryDirectory() as tmp:
+            out_file = Path(tmp) / "out.txt"
+            sum_file = Path(tmp) / "sum.md"
+            xml_file = Path(tmp) / "invalid-invoice.xml"
+            xml_file.write_text("<Invoice><ID>INV-RED</ID></Invoice>", encoding="utf-8")
+
+            def fake_post(path: str, payload: dict[str, Any], api_key: str):
+                if path == "erechnung-check":
+                    return (
+                        {
+                            "tool": "erechnung-check",
+                            "validEn16931": False,
+                            "complianceStatus": "INVALID",
+                            "profile": "XRechnung 3.0",
+                            "score": 0,
+                            "findings": [{"ruleId": "BR-DE-01", "severity": "critical", "title": "Missing buyer reference"}],
+                        },
+                        {},
+                    )
+                raise AssertionError(path)
+
+            env = {
+                "INPUT_CHECKS": "erechnung",
+                "INPUT_ERECHNUNG_FILE": str(xml_file),
+                "INPUT_MIN_SCORE": "80",
+                "INPUT_ARTIFACT_PATH": "",
+                "GITHUB_OUTPUT": str(out_file),
+                "GITHUB_STEP_SUMMARY": str(sum_file),
+            }
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                rc = run_gate.run_gate(env, post_json=fake_post)
+
+            self.assertEqual(rc, 1)
+            self.assertIn("BR-DE-01", stderr.getvalue())
+            self.assertIn(run_gate.ERECHNUNG_FIX_HINT, stderr.getvalue())
+            self.assertIn(run_gate.ERECHNUNG_FIX_HINT, stdout.getvalue())
+            summary = sum_file.read_text(encoding="utf-8")
+            self.assertIn(f"\n{run_gate.ERECHNUNG_FIX_HINT}\n", summary)
+            outputs = dict(line.split("=", 1) for line in out_file.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(outputs["erechnung_valid"], "false")
+
+    def test_erechnung_green_pass_has_no_fix_hint(self) -> None:
+        with TemporaryDirectory() as tmp:
+            out_file = Path(tmp) / "out.txt"
+            sum_file = Path(tmp) / "sum.md"
+            xml_file = Path(tmp) / "valid-invoice.xml"
+            xml_file.write_text("<Invoice><ID>INV-GREEN</ID></Invoice>", encoding="utf-8")
+
+            def fake_post(path: str, payload: dict[str, Any], api_key: str):
+                if path == "erechnung-check":
+                    return (
+                        {
+                            "tool": "erechnung-check",
+                            "validEn16931": True,
+                            "complianceStatus": "VALID",
+                            "profile": "XRechnung 3.0",
+                            "score": 100,
+                            "findings": [],
+                        },
+                        {},
+                    )
+                raise AssertionError(path)
+
+            env = {
+                "INPUT_CHECKS": "erechnung",
+                "INPUT_ERECHNUNG_FILE": str(xml_file),
+                "INPUT_MIN_SCORE": "80",
+                "INPUT_ARTIFACT_PATH": "",
+                "GITHUB_OUTPUT": str(out_file),
+                "GITHUB_STEP_SUMMARY": str(sum_file),
+            }
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                rc = run_gate.run_gate(env, post_json=fake_post)
+
+            self.assertEqual(rc, 0)
+            self.assertNotIn(run_gate.ERECHNUNG_FIX_HINT, stdout.getvalue())
+            self.assertNotIn(run_gate.ERECHNUNG_FIX_HINT, stderr.getvalue())
+            self.assertNotIn(run_gate.ERECHNUNG_FIX_HINT, sum_file.read_text(encoding="utf-8"))
+            outputs = dict(line.split("=", 1) for line in out_file.read_text(encoding="utf-8").splitlines())
+            self.assertEqual(outputs["erechnung_valid"], "true")
 
 
 if __name__ == "__main__":

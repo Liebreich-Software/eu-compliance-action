@@ -1,4 +1,4 @@
-# EU Website Compliance Gate — GitHub Action (`v1.2.1`)
+# EU Website Compliance Gate — GitHub Action (`v1.3.0`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -11,7 +11,26 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ---
 
-## Quick Start (`v1.2.0` — Sticky PR Comment Bot + Ed25519 Proofs)
+## E-Rechnung 2027-01-01 CI Gate (XRechnung / ZUGFeRD)
+
+```yaml
+on: [pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Liebreich-Software/eu-compliance-action@v1
+        with:
+          checks: "erechnung"
+          erechnung-file: "invoices/xrechnung.xml"
+```
+
+No dummy `url` is required for local invoice-only validation. Invalid XRechnung 3.0 / ZUGFeRD / EN 16931 results fail the job and print one concise remediation pointer in the log and step summary; valid invoices stay clean.
+
+---
+
+## Quick Start (`v1.3.0` — Sticky PR Comment Bot + Ed25519 Proofs)
 
 ```yaml
 name: EU Compliance Gate

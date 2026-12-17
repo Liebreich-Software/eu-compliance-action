@@ -7,8 +7,9 @@ branding:
 
 inputs:
   url:
-    description: "Public staging/production URL or domain to audit (e.g. https://staging.example.com)"
-    required: true
+    description: "Public staging/production URL or domain to audit (e.g. https://staging.example.com). Optional when running only the local 'erechnung' file check."
+    required: false
+    default: ""
   checks:
     description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung (default: bfsg,dsgvo)"
     required: false

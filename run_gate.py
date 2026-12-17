@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v1.2.0)."""
+"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v1.3.0)."""
 
 from __future__ import annotations
 
@@ -17,8 +17,9 @@ from typing import Any, Callable
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.2.0"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.3.0"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
+ERECHNUNG_FIX_HINT = "Rejected e-invoice? €249 fixed mapping fix + before/after test fixture -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=custom-enterprise#rechnungskauf-anfrage"
 
 
 class WalletExhaustedError(RuntimeError):
@@ -106,6 +107,34 @@ def _normalize_checks(raw_checks: str) -> list[str]:
         if canonical and canonical not in ordered:
             ordered.append(canonical)
     return ordered
+
+
+def _erechnung_is_valid(res: dict[str, Any]) -> bool:
+    raw_valid = res.get("valid", res.get("validEn16931"))
+    if raw_valid is not None:
+        if isinstance(raw_valid, str):
+            return raw_valid.strip().lower() in ("1", "true", "yes", "valid")
+        return bool(raw_valid)
+    status = str(res.get("complianceStatus") or "").strip().upper()
+    return status in ("VALID", "COMPLIANT", "PASS") if status else False
+
+
+def _erechnung_failure_state(res: dict[str, Any], min_score: int) -> tuple[bool, int, int, bool]:
+    errors = res.get("errors")
+    if errors is None:
+        errors = res.get("findings") or []
+    error_count = len(errors) if isinstance(errors, list) else (1 if errors else 0)
+    is_valid = _erechnung_is_valid(res)
+    raw_score = res.get("score", res.get("validationScore"))
+    if raw_score is None:
+        score = 100 if is_valid else 0
+    else:
+        try:
+            score = int(raw_score)
+        except (TypeError, ValueError):
+            score = 0
+    rejected = (not is_valid) or error_count > 0 or score < min_score
+    return rejected, score, error_count, is_valid
 
 
 def _default_github_api(
@@ -230,6 +259,7 @@ def run_gate(
         "|---|---:|:-:|---:|---|",
     ])
     failed = False
+    erechnung_fix_needed = False
     details: list[str] = []
     enrichment_lines: list[str] = []
     results_by_check: dict[str, dict[str, Any]] = {}
@@ -388,19 +418,30 @@ def run_gate(
                     }
                 res = call_and_track("erechnung-check", req_payload)
                 results_by_check["erechnung"] = res
-                is_valid = bool(res.get("valid"))
-                fmt = str(res.get("format") or "EN 16931")
-                errs = res.get("errors") or []
-                cnt = len(errs) if isinstance(errs, list) else 0
+                fmt = str(res.get("format") or res.get("profile") or "EN 16931")
+                errs = res.get("errors")
+                if errs is None:
+                    errs = res.get("findings") or []
+                rejected, score, cnt, is_valid = _erechnung_failure_state(res, min_score)
                 write_output("erechnung_valid", "true" if is_valid else "false", gh_output)
-                if not is_valid:
+                if rejected:
                     failed = True
-                md.append(f"| **XRechnung / ZUGFeRD ({fmt})** | `{'100' if is_valid else '0'}/100` | **{'VALID' if is_valid else 'INVALID'}** | {cnt} | {'✅ PASS' if is_valid else '❌ FAIL'} |")
-                for err in (errs or [])[:5]:
+                    erechnung_fix_needed = True
+                md.append(f"| **XRechnung / ZUGFeRD ({fmt})** | `{score}/100` | **{'VALID' if is_valid else 'INVALID'}** | {cnt} | {'✅ PASS' if not rejected else '❌ FAIL'} |")
+                err_items = errs if isinstance(errs, list) else [errs]
+                for err in err_items[:5]:
                     if isinstance(err, dict):
-                        details.append(f"- **[EN 16931 `{err.get('ruleId', 'ERR')}`]**: {err.get('message', err)}")
+                        rule_id = err.get("ruleId", "ERR")
+                        message = err.get("message") or err.get("title") or err.get("remediation") or err
+                        details.append(f"- **[EN 16931 `{rule_id}`]**: {message}")
+                        if rejected:
+                            print(f"::error::EN 16931 {rule_id}: {' '.join(str(message).split())}", file=sys.stderr)
                     else:
                         details.append(f"- **[EN 16931]**: {err}")
+                        if rejected:
+                            print(f"::error::EN 16931: {' '.join(str(err).split())}", file=sys.stderr)
+                if rejected:
+                    print(ERECHNUNG_FIX_HINT, file=sys.stderr)
                 check_proof("erechnung", res)
 
             elif chk == "company-enrich":
@@ -430,6 +471,9 @@ def run_gate(
 
     if details:
         md.extend(["", "### Top Detected Issues & Breakdown", *details])
+
+    if erechnung_fix_needed:
+        md.extend(["", ERECHNUNG_FIX_HINT])
 
     if enrichment_lines:
         md.extend(["", "### B2B Company Enrichment Profile", *enrichment_lines])

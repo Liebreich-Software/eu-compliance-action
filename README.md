@@ -13,6 +13,8 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ## E-Rechnung 2027-01-01 CI Gate (XRechnung / ZUGFeRD)
 
+Need a quick one-off check before wiring CI? Try the free [XRechnung & ZUGFeRD EN 16931 Live Validator](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) (RAM-only, 0 storage) or the [100% browser-local offline validator](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/).
+
 ```yaml
 on: [pull_request]
 jobs:

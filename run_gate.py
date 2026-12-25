@@ -19,7 +19,7 @@ JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
 USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.3.0"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
-ERECHNUNG_FIX_HINT = "Rejected e-invoice? €249 fixed mapping fix + before/after test fixture -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=custom-enterprise#rechnungskauf-anfrage"
+ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (final, § 19 UStG) + KoSIT report -> https://liebreichsoftware.com/de/fixpaket-48h.html?paket=erechnung-fix-390#rechnungskauf-anfrage"
 
 
 class WalletExhaustedError(RuntimeError):

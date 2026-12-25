@@ -139,13 +139,17 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
 | **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
+| **[E-Rechnung 01.01.2027 48h Export Fixpaket](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 1 sample invoice + KoSIT proof | Validated XML/ZUGFeRD + root-cause list (final, § 19 UStG; 100% credited to ERP rescue) | **€390 one-time** |
 
 ---
 
 ## Related Liebreich Ecosystem
 
-- **Official Python SDK & AI Agent Tools:** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
-- **Zero-Auth Remote MCP Server & Node CLI:** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/mcp`)
+- **19 Live Zero-Egress Atlassian Forge Apps (Jira & Confluence):** <https://liebreichsoftware.com/apps/> (EU DORA, NIS2, ISO 27001, EU AI Act, ZeroLeak DLP — free for 1–10 users)
+- **4 Live JetBrains IDE Plugins (IntelliJ / WebStorm / Rider / PyCharm):** <https://liebreichsoftware.com/apps/#jetbrains-marketplace> (offline XRechnung/ZUGFeRD `01.01.2027`, BFSG/WCAG, NIS2/DORA)
+- **Official Python SDK & AI Agent Tools (`PyPI`):** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
+- **Zero-Auth Remote MCP Server & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
+- **Offline Browser-RAM XRechnung/ZUGFeRD Validator (0 Upload):** <https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/>
 - **Interactive Ed25519 Verifier:** <https://liebreichsoftware.com/verify/>
 
 ## License

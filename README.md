@@ -139,14 +139,15 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
 | **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
+| **[Official KoSIT `XRechnung 3.0.2` Report](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 3 official KoSIT v1.6.3 runs (RAM-only) | Printable HTML/PDF + raw KoSIT XML + Ed25519 seal (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
 | **[E-Rechnung 01.01.2027 48h Export Fixpaket](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 1 sample invoice + KoSIT proof | Validated XML/ZUGFeRD + root-cause list (final, § 19 UStG; 100% credited to ERP rescue) | **€390 one-time** |
 
 ---
 
 ## Related Liebreich Ecosystem
 
-- **19 Live Zero-Egress Atlassian Forge Apps (Jira & Confluence):** <https://liebreichsoftware.com/apps/> (EU DORA, NIS2, ISO 27001, EU AI Act, ZeroLeak DLP — free for 1–10 users)
-- **4 Live JetBrains IDE Plugins (IntelliJ / WebStorm / Rider / PyCharm):** <https://liebreichsoftware.com/apps/#jetbrains-marketplace> (offline XRechnung/ZUGFeRD `01.01.2027`, BFSG/WCAG, NIS2/DORA)
+- **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):** [Connect-EOS Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Trust Center](https://liebreichsoftware.com/trust/) · [All 19 Apps](https://liebreichsoftware.com/apps/)
+- **5 Live JetBrains IDE Plugins (100% Offline, Zero-Egress):** [XRechnung Lite (FREE · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG/WCAG (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2/DORA (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard)
 - **Official Python SDK & AI Agent Tools (`PyPI`):** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
 - **Zero-Auth Remote MCP Server & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
 - **Offline Browser-RAM XRechnung/ZUGFeRD Validator (0 Upload):** <https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/>

@@ -144,6 +144,15 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 
 ---
 
+## Production CI Gate & 2027 E-Invoicing Resources
+
+- **Zero-Storage CI Regression Gate (`<= 16 KB` metadata, `0` XML uploads):** [E-Rechnung Release Gate (`99 €` / `199 €` / month, final price, § 19 UStG)](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
+- **Free Browser Validator & KoSIT Validation Report:** [XRechnung & ZUGFeRD EN 16931 Validator (`19 €` final price, § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
+- **Rejected 2027 ERP Exports (`48h` diagnosis & fix):** [Germany E-Invoicing 2027 XRechnung / ZUGFeRD Fix](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
+- **ERP Integrators & System Houses:** [Liebreich ERP Partner Program](https://liebreichsoftware.com/partner/#erp-partner)
+
+---
+
 ## Related Liebreich Ecosystem
 
 - **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):** [Connect-EOS Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Trust Center](https://liebreichsoftware.com/trust/) · [All 19 Apps](https://liebreichsoftware.com/apps/)

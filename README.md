@@ -13,7 +13,7 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ## E-Rechnung 2027-01-01 CI Gate (XRechnung / ZUGFeRD)
 
-Need a quick one-off check before wiring CI? Try the free [XRechnung & ZUGFeRD EN 16931 Live Validator](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) (RAM-only, 0 storage) or the [100% browser-local offline validator](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/).
+Need a quick one-off check or fast root-cause fix before wiring CI? Try the free [Zero-Storage KoSIT v1.6.3 Browser Auto-Fix](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `0` disk storage · `26` canonical EN 16931 Auto-Fix rules), the [100% browser-local offline pre-check](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/), the [19 € Single-Error Diagnosis without invoice upload (§ 19 UStG final price)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung), or our [390 € 48h-Fixpaket (bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung, § 19 UStG)](https://liebreichsoftware.com/de/e-rechnung-48h-fix/).
 
 ```yaml
 on: [pull_request]
@@ -139,16 +139,17 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
 | **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
-| **[KoSIT Validator Report (`XRechnung 3.0.2`, Open-Source KoSIT Validator)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 3 Open-Source KoSIT v1.6.3 Validator runs (RAM-only) | Printable HTML/PDF + raw KoSIT XML + Ed25519 seal (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
-| **[E-Rechnung 01.01.2027 48h Export Fixpaket](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 1 sample invoice + KoSIT proof | Validated XML/ZUGFeRD + root-cause list (final, § 19 UStG; 100% credited to ERP rescue) | **€390 one-time** |
+| **[KoSIT Validator Report (`XRechnung 3.0.2`, Open-Source KoSIT Validator)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 3 Open-Source KoSIT v1.6.3 Validator runs (German Server-RAM · up to 6 MB PDF / 2 MB XML) | Printable HTML/PDF + raw KoSIT XML + Ed25519 seal (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
+| **[Single-Error Diagnosis (No Invoice Upload)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)** | Error code/snippet only (`0` customer invoice uploaded) | Exact EN 16931 / XRechnung 3.0.2 root cause + XML/ERP fix (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
+| **[E-Rechnung 01.01.2027 48h-Fixpaket](https://liebreichsoftware.com/de/e-rechnung-48h-fix/)** | Up to 5 anonymized sample files + CI-Check + 30-day regression check | Validated XML/ZUGFeRD on 0 KoSIT errors + root-cause list (Stripe or B2B invoice · final, § 19 UStG) | **€390 one-time** |
 
 ---
 
 ## Production CI Gate & 2027 E-Invoicing Resources
 
 - **Zero-Storage CI Regression Gate (`<= 16 KB` metadata, `0` XML uploads):** [E-Rechnung Release Gate (`99 €` / `199 €` / month, final price, § 19 UStG)](https://liebreichsoftware.com/de/e-rechnung-release-gate/)
-- **Free Online Web Validator (German Server-RAM, Zero Disk Storage) & KoSIT Validation Report:** [XRechnung & ZUGFeRD EN 16931 Validator (`19 €` final price, § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
-- **Rejected 2027 ERP Exports (`48h` diagnosis & fix):** [Germany E-Invoicing 2027 XRechnung / ZUGFeRD Fix](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/)
+- **Free Zero-Storage KoSIT v1.6.3 Browser Auto-Fix (German Server-RAM · up to 6 MB ZUGFeRD PDF / 2 MB XML · `26` Auto-Fix rules) & KoSIT Report:** [XRechnung & ZUGFeRD EN 16931 Validator (`19 €` final price, § 19 UStG)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/) · [19 € Single-Error Diagnosis (0 upload)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)
+- **Rejected 2027 ERP Exports (`390 €` 48h-Fixpaket · bis zu 5 anonymisierte Musterdateien, CI-Check, 30 Tage Regression-Check, Stripe oder B2B-Rechnung · § 19 UStG):** [DE 48h-Fixpaket](https://liebreichsoftware.com/de/e-rechnung-48h-fix/) · [EN Overview](https://liebreichsoftware.com/en/germany-einvoicing-2027-xrechnung-fix/) · [23 German Error-Fix Guides](https://liebreichsoftware.com/tools/de/xrechnung-fehler/)
 - **ERP Integrators & System Houses:** [Liebreich ERP Partner Program](https://liebreichsoftware.com/partner/#erp-partner)
 
 ---
@@ -158,7 +159,7 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 - **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):** [Connect-EOS Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Trust Center](https://liebreichsoftware.com/trust/) · [All 19 Apps](https://liebreichsoftware.com/apps/)
 - **5 Live JetBrains IDE Plugins (`v2027.1.0`) (100% Offline, Zero-Egress):** [XRechnung Lite (FREE · #37588)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak (#37129)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG/WCAG (#37130)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2/DORA (#37721)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard)
 - **Official Python SDK & AI Agent Tools (`PyPI`):** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
-- **Zero-Auth Remote MCP Server & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
+- **Zero-Auth Remote MCP Server (`14` Tools) & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
 - **Offline Browser-RAM XRechnung/ZUGFeRD Validator (0 Upload):** <https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/>
 - **Interactive Ed25519 Verifier:** <https://liebreichsoftware.com/verify/>
 

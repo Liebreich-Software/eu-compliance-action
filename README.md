@@ -1,4 +1,4 @@
-# EU Website Compliance Gate — GitHub Action (`v1.3.0`)
+# EU Website Compliance Gate — GitHub Action (`v1.3.4`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -98,7 +98,7 @@ jobs:
 ```
 
 - **Live 66-Domain DACH BFSG Benchmark (CC-BY-4.0):** <https://liebreichsoftware.com/bfsg-index/>
-- **Agency Multi-Domain Packages (Instant Self-Serve, German Invoice):** [50-Domain Compliance Audit (€199)](https://liebreichsoftware.com/pricing/?plan=nis2-199&src=gh_action_agency) · [360° Bundle (€199)](https://liebreichsoftware.com/pricing/?plan=bundle-360-199&src=gh_action_agency) · [Agency API Pro 120 req/min (€49/mo)](https://liebreichsoftware.com/pricing/?plan=api-pro-49&src=gh_action_agency)
+- **Agency Multi-Domain Packages (Instant Self-Serve, German Invoice):** [50-Domain Compliance Audit (€199)](https://liebreichsoftware.com/pricing/?plan=nis2-199&src=gh-action) · [360° Bundle (€199)](https://liebreichsoftware.com/pricing/?plan=bundle-360-199&src=gh-action) · [Agency API Pro 120 req/min (€49/mo)](https://liebreichsoftware.com/pricing/?plan=api-pro-49&src=gh-action)
 
 ---
 
@@ -139,8 +139,8 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
 | **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
-| **[KoSIT Validator Report (`XRechnung 3.0.2`, Open-Source KoSIT Validator)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 3 Open-Source KoSIT v1.6.3 Validator runs (German Server-RAM · up to 6 MB PDF / 2 MB XML) | Printable HTML/PDF + raw KoSIT XML + Ed25519 seal (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
-| **[Single-Error Diagnosis (No Invoice Upload)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)** | Error code/snippet only (`0` customer invoice uploaded) | Exact EN 16931 / XRechnung 3.0.2 root cause + XML/ERP fix (final price, § 19 UStG, no VAT charged) | **€19 one-time** |
+| **[KoSIT Validator Report (`XRechnung 3.0.2`, Open-Source KoSIT Validator)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)** | 3 Open-Source KoSIT v1.6.3 Validator runs (German Server-RAM · up to 6 MB PDF / 2 MB XML) | Printable HTML/PDF + raw KoSIT XML + Ed25519 seal (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) | **€19 one-time** |
+| **[Single-Error Diagnosis (No Invoice Upload)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/#diagnose-ohne-rechnung)** | Error code/snippet only (`0` customer invoice uploaded) | Exact EN 16931 / XRechnung 3.0.2 root cause + XML/ERP fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) | **€19 one-time** |
 | **[E-Rechnung 01.01.2027 48h-Fixpaket](https://liebreichsoftware.com/de/e-rechnung-48h-fix/)** | Up to 5 anonymized sample files + CI-Check + 30-day regression check | Validated XML/ZUGFeRD on 0 KoSIT errors + root-cause list (Stripe or B2B invoice · final, § 19 UStG) | **€390 one-time** |
 
 ---

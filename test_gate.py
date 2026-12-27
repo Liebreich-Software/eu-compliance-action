@@ -339,6 +339,8 @@ class TestEuComplianceAction(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("BR-DE-01", stderr.getvalue())
             self.assertIn(run_gate.ERECHNUNG_FIX_HINT, stderr.getvalue())
+            self.assertNotIn("fixpaket-48h.html", run_gate.ERECHNUNG_FIX_HINT)
+            self.assertIn("https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action", run_gate.ERECHNUNG_FIX_HINT)
             self.assertIn(run_gate.ERECHNUNG_FIX_HINT, stdout.getvalue())
             summary = sum_file.read_text(encoding="utf-8")
             self.assertIn(f"\n{run_gate.ERECHNUNG_FIX_HINT}\n", summary)

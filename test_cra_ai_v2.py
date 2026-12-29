@@ -393,6 +393,78 @@ class TestCraAndAiActV2(unittest.TestCase):
             self.assertIn("domain=example.com&kind=bfsg", nis2_badges)
             self.assertNotIn("kind=cyber", nis2_badges)
 
+    def test_08_cra_emits_90day_vs_10year_retention_warning_only_for_cra(self) -> None:
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "requirements.txt").write_text("click==8.1.7\n", encoding="utf-8")
+            inv = repo / "inv.xml"
+            inv.write_text("<Invoice><ID>1</ID></Invoice>", encoding="utf-8")
+            cra_sum = repo / "cra_summary.md"
+            inv_sum = repo / "inv_summary.md"
+            cra_pr: list[str] = []
+
+            def fake_http(method: str, url: str, payload: dict[str, Any] | None) -> dict[str, Any]:
+                return {"results": [{}]}
+
+            def fake_post(path: str, payload: dict[str, Any], api_key: str):
+                if path == "cra-enisa-check":
+                    return ({"tool": "cra-enisa-check", "craScore": 100, "grade": "A+", "activeExploitsCount": 0, "activeExploits": []}, {})
+                if path == "erechnung-check":
+                    return ({"tool": "erechnung-check", "valid": True, "format": "XRechnung 3.0.2", "errors": []}, {})
+                raise AssertionError(path)
+
+            def fake_gh(method: str, url: str, token: str, payload: dict[str, Any] | None):
+                if method == "GET":
+                    return []
+                assert payload is not None
+                cra_pr.append(payload["body"])
+                return {"id": 2}
+
+            ev = repo / "ev.json"
+            ev.write_text(json.dumps({"pull_request": {"number": 8}}), encoding="utf-8")
+
+            rc_cra = run_gate.run_gate(
+                {
+                    "INPUT_CHECKS": "cra",
+                    "INPUT_REPO_PATH": str(repo),
+                    "INPUT_MIN_SCORE": "50",
+                    "INPUT_ARTIFACT_PATH": "",
+                    "INPUT_COMMENT_ON_PR": "true",
+                    "INPUT_GITHUB_TOKEN": "ghs_test",
+                    "GITHUB_REPOSITORY": "acme/demo",
+                    "GITHUB_EVENT_PATH": str(ev),
+                    "GITHUB_STEP_SUMMARY": str(cra_sum),
+                },
+                post_json=fake_post,
+                http_json=fake_http,
+                gh_api=fake_gh,
+            )
+            self.assertEqual(rc_cra, 0)
+            for out in (cra_sum.read_text(encoding="utf-8"), cra_pr[0]):
+                self.assertIn("90 days", out)
+                self.assertIn("3,562-day", out)
+                self.assertIn("10-year", out)
+                self.assertIn("https://liebreichsoftware.com/tools/cra-vault/", out)
+                self.assertIn("https://liebreichsoftware.com/cra-vault/", out)
+                self.assertIn("https://github.com/Liebreich-dev/cra-ce-evidence-action", out)
+
+            # Non-CRA runs must NOT emit the CRA 90-day artifact warning.
+            rc_inv = run_gate.run_gate(
+                {
+                    "INPUT_CHECKS": "erechnung",
+                    "INPUT_REPO_PATH": str(repo),
+                    "INPUT_ERECHNUNG_FILE": str(inv),
+                    "INPUT_MIN_SCORE": "50",
+                    "INPUT_ARTIFACT_PATH": "",
+                    "GITHUB_STEP_SUMMARY": str(inv_sum),
+                },
+                post_json=fake_post,
+                http_json=fake_http,
+            )
+            self.assertEqual(rc_inv, 0)
+            self.assertNotIn("3,562-day", inv_sum.read_text(encoding="utf-8"))
+            self.assertNotIn("https://liebreichsoftware.com/cra-vault/", inv_sum.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

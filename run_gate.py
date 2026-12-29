@@ -29,9 +29,16 @@ import cra_scanner
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.1"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.2"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
 ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) + KoSIT report -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
+CRA_RETENTION_WARNING = (
+    "GitHub Actions deletes uploaded CI artifacts after 90 days (max 400d Enterprise), leaving a 3,562-day gap vs. "
+    "EU CRA Art. 13(10) / Annex VII 10-year (3,652-day) technical-file retention. "
+    "Free zero-egress SBOM & 90-day expiry grader (1,874 KEV / 585 EUVD CVEs): https://liebreichsoftware.com/tools/cra-vault/ · "
+    "Free MIT RFC 3161 release-bundle Action: https://github.com/Liebreich-dev/cra-ce-evidence-action · "
+    "Managed 10-year WORM Vault (€149/mo Founding, final price § 19 UStG): https://liebreichsoftware.com/cra-vault/"
+)
 MAX_ERECHNUNG_GLOB_FILES = 10
 LOCAL_ONLY_CHECKS = frozenset({"erechnung", "erechnung-kosit", "cra", "ai-act"})
 
@@ -719,7 +726,13 @@ def run_gate(
         md.extend(["", ERECHNUNG_FIX_HINT])
 
     if cra_ran:
-        md.extend(["", f"> ℹ️ **ENISA SRP Transparency:** {cra_scanner.ENISA_SRP_DISCLAIMER}"])
+        print(f"::notice::{CRA_RETENTION_WARNING}", file=sys.stderr)
+        md.extend([
+            "",
+            f"> ℹ️ **ENISA SRP Transparency:** {cra_scanner.ENISA_SRP_DISCLAIMER}",
+            "",
+            f"> ⚠️ **90-Day GitHub Artifact Expiry vs. 10-Year EU CRA Retention:** {CRA_RETENTION_WARNING}",
+        ])
 
     if enrichment_lines:
         md.extend(["", "### B2B Company Enrichment Profile", *enrichment_lines])

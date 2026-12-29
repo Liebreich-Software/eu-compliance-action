@@ -1,4 +1,4 @@
-# EU Compliance Gate — GitHub Action (`v2.0.1`)
+# EU Compliance Gate — GitHub Action (`v2.0.2`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -14,7 +14,13 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ---
 
-## New in `v2.0.1`: EU CRA Art. 14 (ENISA EUVD / CISA KEV), CycloneDX SBOM & EU AI Act CI Gate + Live PR Badges
+## New in `v2.0.2`: EU CRA 90-Day Artifact Expiry Warning + Art. 14 (`ENISA EUVD / CISA KEV`), CycloneDX SBOM & EU AI Act CI Gate
+
+> **⚠️ 90-Day GitHub Artifact Deletion vs. 10-Year EU CRA Retention (`3,562-Day` Gap):** GitHub Actions purges uploaded build artifacts after **90 days** (max 400 days on Enterprise). Under EU CRA Art. 13(10) / Annex VII, technical documentation (release SBOMs & vulnerability-handling records) must be retained for **at least 10 years** (`3,652` days).
+> - **Free zero-egress browser SBOM & 90-day expiry grader** (`1,874` CISA KEV / `585` ENISA EUVD CVEs, `connect-src 'self'`): <https://liebreichsoftware.com/tools/cra-vault/>
+> - **Free live public GitHub `owner/repo` grader:** <https://liebreich-dev.github.io/cra-ce-evidence-action/>
+> - **Free MIT RFC 3161 TSA release-bundle Action (`@v1`, pure Python stdlib):** [`Liebreich-dev/cra-ce-evidence-action`](https://github.com/Liebreich-dev/cra-ce-evidence-action)
+> - **Managed 10-Year RFC 3161 WORM Vault (`€149/mo` Founding, final price § 19 UStG, Paddle MoR):** <https://liebreichsoftware.com/cra-vault/>
 
 Parses CycloneDX (`1.4–1.6`), SPDX (`2.2/2.3/3.0`), and 10 lockfile formats **100% locally** (`0` source code upload, private package scopes stripped via `private-prefixes` before querying `api.osv.dev`), then evaluates public component metadata (`< 32 KiB`) against our live Ed25519-signed `POST https://liebreichsoftware.com/api/v1/cra-enisa-check` engine (ENISA EUVD + CISA KEV + FIRST EPSS). Note: ENISA's Single Reporting Platform (SRP) does not currently expose a public submission API, so the action outputs an honest, copy-paste-ready 24h SRP JSON draft + print-ready A4 HTML dossier.
 
@@ -189,7 +195,7 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 - **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):** [Connect-EOS Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Trust Center](https://liebreichsoftware.com/trust/) · [All 19 Apps](https://liebreichsoftware.com/apps/)
 - **7 Live JetBrains IDE Plugins (`v2027.2.2`–`v2027.2.3` Pro · `v1.0.3`–`v1.0.4` Lite · 100% Offline, Zero-Egress):** [XRechnung Lite (FREE · #37588 · `v1.0.4`)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131 · `v2027.2.3`)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Lite (#37739 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37739-zeroleak-secret--pii-guard-lite) · [ZeroLeak Pro (#37129 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG Lite (#37740 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37740-bfsg--wcag-2-2-aa-guard-lite) · [BFSG Pro (#37130 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2/DORA (#37721 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard)
 - **Official Python SDK & AI Agent Tools (`PyPI`):** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
-- **Zero-Auth Remote MCP Server (`14` Tools) & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
+- **Zero-Auth Remote MCP Server (`15` Tools) & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
 - **Offline Browser-RAM XRechnung/ZUGFeRD Validator (0 Upload):** <https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/>
 - **Interactive Ed25519 Verifier:** <https://liebreichsoftware.com/verify/>
 

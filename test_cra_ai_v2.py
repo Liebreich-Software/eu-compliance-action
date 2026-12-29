@@ -315,6 +315,84 @@ class TestCraAndAiActV2(unittest.TestCase):
             self.assertEqual(outputs["erechnung_valid"], "false")
             self.assertEqual(outputs["erechnung_files_checked"], "2")
 
+    def test_07_local_checks_emit_clickable_badges_without_url(self) -> None:
+        with TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "requirements.txt").write_text("click==8.1.7\n", encoding="utf-8")
+            inv = repo / "inv.xml"
+            inv.write_text("<Invoice><ID>1</ID></Invoice>", encoding="utf-8")
+            event_file = repo / "event.json"
+            event_file.write_text(json.dumps({"pull_request": {"number": 7}}), encoding="utf-8")
+            sum_file = repo / "summary.md"
+            gh_bodies: list[str] = []
+
+            def fake_http(method: str, url: str, payload: dict[str, Any] | None) -> dict[str, Any]:
+                return {"results": [{}]}
+
+            def fake_post(path: str, payload: dict[str, Any], api_key: str):
+                if path == "cra-enisa-check":
+                    return (
+                        {
+                            "tool": "cra-enisa-check",
+                            "craScore": 100,
+                            "grade": "A+",
+                            "activeExploitsCount": 0,
+                            "activeExploits": [],
+                        },
+                        {},
+                    )
+                if path == "erechnung-check":
+                    return (
+                        {
+                            "tool": "erechnung-check",
+                            "valid": True,
+                            "format": "XRechnung 3.0.2",
+                            "errors": [],
+                        },
+                        {},
+                    )
+                raise AssertionError(path)
+
+            def fake_gh(method: str, url: str, token: str, payload: dict[str, Any] | None):
+                if method == "GET":
+                    return []
+                assert payload is not None
+                gh_bodies.append(payload["body"])
+                return {"id": 1}
+
+            rc = run_gate.run_gate(
+                {
+                    "INPUT_CHECKS": "cra,ai-act,erechnung",
+                    "INPUT_REPO_PATH": str(repo),
+                    "INPUT_ERECHNUNG_FILE": str(inv),
+                    "INPUT_MIN_SCORE": "50",
+                    "INPUT_ARTIFACT_PATH": "",
+                    "INPUT_COMMENT_ON_PR": "true",
+                    "INPUT_GITHUB_TOKEN": "ghs_test",
+                    "GITHUB_REPOSITORY": "acme/demo",
+                    "GITHUB_EVENT_PATH": str(event_file),
+                    "GITHUB_STEP_SUMMARY": str(sum_file),
+                },
+                post_json=fake_post,
+                http_json=fake_http,
+                gh_api=fake_gh,
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(gh_bodies), 1)
+            for text in (sum_file.read_text(encoding="utf-8"), gh_bodies[0]):
+                self.assertIn("badge.svg?kind=cra", text)
+                self.assertIn("badge.svg?kind=ai-act", text)
+                self.assertIn("badge.svg?kind=xrechnung&lang=de", text)
+                self.assertIn("https://liebreichsoftware.com/tools/cra-sbom-check/", text)
+                self.assertIn("https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/", text)
+                self.assertNotIn("domain=&kind=", text)
+
+            # With url + nis2: emits nis2 domain-bound badge instead of generic cyber
+            nis2_badges = run_gate._build_pr_badges(["nis2"], "example.com")
+            self.assertIn("domain=example.com&kind=nis2", nis2_badges)
+            self.assertIn("domain=example.com&kind=bfsg", nis2_badges)
+            self.assertNotIn("kind=cyber", nis2_badges)
+
 
 if __name__ == "__main__":
     unittest.main()

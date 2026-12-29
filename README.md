@@ -1,7 +1,10 @@
-# EU Compliance Gate — GitHub Action (`v2.0.0`)
+# EU Compliance Gate — GitHub Action (`v2.0.1`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
+[![EU CRA Art. 14 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=cra)](https://liebreichsoftware.com/tools/cra-sbom-check/)
+[![EU AI Act · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=ai-act)](https://liebreichsoftware.com/tools/cra-sbom-check/)
+[![XRechnung 3.0.2 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=xrechnung&lang=de)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)
 
 Deterministic, zero-dependency GitHub Action for European software, web, SaaS, and compliance engineering teams. Run **EU Cyber Resilience Act (CRA) Art. 14** (`24h` ENISA EUVD / CISA KEV / EPSS readiness with 100% local SBOM/lockfile parsing & zero source egress), **EU AI Act** (Art. 50 transparency & Annex III/IV model-pinning / SHA-256 prompt-drift checks), **KoSIT v1.6.3 XRechnung 3.0.2 & ZUGFeRD / EN 16931** invoice gates, **WCAG 2.2 AA / EAA / § 14 BFSG**, **GDPR / § 25 TDDDG**, **NIS2 (§ 30 BSIG) / EU DORA supplier risk**, **4-pillar 360° site checks**, and **B2B company/vendor enrichment** on every Pull Request — with **sticky Pull Request compliance comments, live SVG badges, OpenVEX/CSAF & ENISA SRP 24h drafts, and cryptographically verified Ed25519 Proof-Carrying Job Summaries & JSON Audit Artifacts**.
 
@@ -11,7 +14,7 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ---
 
-## New in `v2.0.0`: EU CRA Art. 14 (ENISA EUVD / CISA KEV) & EU AI Act CI Gate
+## New in `v2.0.1`: EU CRA Art. 14 (ENISA EUVD / CISA KEV), CycloneDX SBOM & EU AI Act CI Gate + Live PR Badges
 
 Parses CycloneDX (`1.4–1.6`), SPDX (`2.2/2.3/3.0`), and 10 lockfile formats **100% locally** (`0` source code upload, private package scopes stripped via `private-prefixes` before querying `api.osv.dev`), then evaluates public component metadata (`< 32 KiB`) against our live Ed25519-signed `POST https://liebreichsoftware.com/api/v1/cra-enisa-check` engine (ENISA EUVD + CISA KEV + FIRST EPSS). Note: ENISA's Single Reporting Platform (SRP) does not currently expose a public submission API, so the action outputs an honest, copy-paste-ready 24h SRP JSON draft + print-ready A4 HTML dossier.
 

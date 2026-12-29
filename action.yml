@@ -1,5 +1,5 @@
-name: "EU CRA, AI Act, WCAG/BFSG, GDPR & KoSIT XRechnung Gate (Ed25519 Proofs)"
-description: "CI/CD gate: EU CRA Art. 14 (ENISA EUVD/KEV), EU AI Act, KoSIT XRechnung 3.0.2, WCAG 2.2 AA/BFSG & Ed25519 proofs."
+name: "EU CRA, SBOM, AI Act, BFSG/WCAG, NIS2 & XRechnung Gate"
+description: "CI gate: EU CRA (EUVD/KEV), CycloneDX SBOM, EU AI Act, NIS2, WCAG 2.2 AA/BFSG, XRechnung 3.0.2 & Ed25519 proofs."
 author: "Liebreich Software"
 branding:
   icon: "shield"

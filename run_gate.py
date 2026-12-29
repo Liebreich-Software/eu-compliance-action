@@ -29,7 +29,7 @@ import cra_scanner
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.0"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.1"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
 ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) + KoSIT report -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
 MAX_ERECHNUNG_GLOB_FILES = 10
@@ -79,6 +79,41 @@ def write_output(key: str, val: object, output_file: str | None = None) -> None:
     if out_file:
         with open(out_file, "a", encoding="utf-8") as fh:
             fh.write(f"{key}={val}\n")
+
+
+def _build_pr_badges(checks: list[str], host_for_badge: str) -> str:
+    """Build honest clickable Shields-style SVG badge markdown for PR comments & job summaries."""
+    badges: list[str] = []
+    if host_for_badge:
+        q_host = urllib.parse.quote(host_for_badge, safe="")
+        badges.append(
+            f"[![WCAG 2.2 AA](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=bfsg)](https://liebreichsoftware.com/verify/?domain={q_host})"
+        )
+        if "nis2" in checks:
+            badges.append(
+                f"[![NIS2 / DORA](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=nis2)](https://liebreichsoftware.com/verify/?domain={q_host})"
+            )
+        else:
+            badges.append(
+                f"[![Cyber Hygiene](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=cyber)](https://liebreichsoftware.com/verify/?domain={q_host})"
+            )
+    elif "nis2" in checks:
+        badges.append(
+            "[![NIS2 / DORA](https://liebreichsoftware.com/api/v1/badge.svg?kind=nis2)](https://liebreichsoftware.com/verify/)"
+        )
+    if "cra" in checks:
+        badges.append(
+            "[![EU CRA Art. 14 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=cra)](https://liebreichsoftware.com/tools/cra-sbom-check/)"
+        )
+    if "ai-act" in checks:
+        badges.append(
+            "[![EU AI Act · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=ai-act)](https://liebreichsoftware.com/tools/cra-sbom-check/)"
+        )
+    if "erechnung" in checks or "erechnung-kosit" in checks:
+        badges.append(
+            "[![XRechnung 3.0.2 · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?kind=xrechnung&lang=de)](https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/)"
+        )
+    return " ".join(badges)
 
 
 def _extract_host(target: str) -> str:
@@ -340,13 +375,9 @@ def run_gate(
         f"## 🛡️ EU Compliance Gate — `{target_label}`",
         "",
     ]
-    if host_for_badge:
-        q_host = urllib.parse.quote(host_for_badge, safe="")
-        md.extend([
-            f"[![WCAG 2.2 AA](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=bfsg)](https://liebreichsoftware.com/verify/?domain={q_host}) "
-            f"[![Cyber Hygiene](https://liebreichsoftware.com/api/v1/badge.svg?domain={q_host}&kind=cyber)](https://liebreichsoftware.com/verify/?domain={q_host})",
-            "",
-        ])
+    badge_line = _build_pr_badges(checks, host_for_badge)
+    if badge_line:
+        md.extend([badge_line, ""])
     md.extend([
         "| Check | Score | Grade | Findings | Status |",
         "|---|---:|:-:|---:|---|",

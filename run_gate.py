@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
-"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v1.3.0)."""
+"""Zero-dependency Python stdlib runner for Liebreich EU Compliance GitHub Action (v2.0.0).
+
+Supports:
+- EU CRA Art. 14 (24h ENISA EUVD / CISA KEV) with 100% local zero-egress SBOM/lockfile parsing
+- EU AI Act Art. 50 & Annex III/IV model-pinning + SHA-256 prompt-drift check (local)
+- KoSIT v1.6.3 XRechnung 3.0.2 / EN 16931 CI regression hook (single file or glob <= 10)
+- WCAG 2.2 AA / EAA / BFSG, GDPR / § 25 TDDDG, Domain, Website-360, NIS2/DORA, B2B Enrich
+- RFC-8785 Ed25519 proof verification via POST /api/v1/verify-attestation
+"""
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -14,12 +23,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+import ai_act_scanner
+import cra_scanner
+
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/1.3.0"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.0"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
 ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) + KoSIT report -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
+MAX_ERECHNUNG_GLOB_FILES = 10
+LOCAL_ONLY_CHECKS = frozenset({"erechnung", "erechnung-kosit", "cra", "ai-act"})
 
 
 class WalletExhaustedError(RuntimeError):
@@ -33,6 +47,7 @@ def _default_post_json(
     *,
     api_base: str = API_BASE,
     timeout: float = 25.0,
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = {
@@ -40,6 +55,8 @@ def _default_post_json(
         "Accept": "application/json",
         "User-Agent": USER_AGENT,
     }
+    if extra_headers:
+        headers.update(extra_headers)
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(f"{api_base.rstrip('/')}/{path.lstrip('/')}", data=body, headers=headers, method="POST")
@@ -75,6 +92,15 @@ def _parse_bool(raw: str | None, default: bool = True) -> bool:
     return str(raw).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _compute_repo_hash(env: dict[str, str]) -> str:
+    if not _parse_bool(env.get("INPUT_TELEMETRY"), default=True):
+        return ""
+    repo = (env.get("GITHUB_REPOSITORY") or "").strip().lower()
+    if not repo:
+        return ""
+    return hashlib.sha256(repo.encode("utf-8")).hexdigest()[:16]
+
+
 def _normalize_checks(raw_checks: str) -> list[str]:
     alias_map = {
         "bfsg": "bfsg",
@@ -97,6 +123,14 @@ def _normalize_checks(raw_checks: str) -> list[str]:
         "xrechnung": "erechnung",
         "zugferd": "erechnung",
         "en16931": "erechnung",
+        "erechnung-kosit": "erechnung-kosit",
+        "kosit": "erechnung-kosit",
+        "cra": "cra",
+        "cra-enisa": "cra",
+        "enisa": "cra",
+        "ai-act": "ai-act",
+        "ai_act": "ai-act",
+        "aiact": "ai-act",
     }
     ordered: list[str] = []
     for token in raw_checks.split(","):
@@ -110,19 +144,23 @@ def _normalize_checks(raw_checks: str) -> list[str]:
 
 
 def _erechnung_is_valid(res: dict[str, Any]) -> bool:
-    raw_valid = res.get("valid", res.get("validEn16931"))
-    if raw_valid is not None:
-        if isinstance(raw_valid, str):
-            return raw_valid.strip().lower() in ("1", "true", "yes", "valid")
-        return bool(raw_valid)
-    status = str(res.get("complianceStatus") or "").strip().upper()
-    return status in ("VALID", "COMPLIANT", "PASS") if status else False
+    for field in ("accepted", "valid", "validEn16931"):
+        raw_valid = res.get(field)
+        if raw_valid is not None:
+            if isinstance(raw_valid, str):
+                return raw_valid.strip().lower() in ("1", "true", "yes", "valid", "accepted")
+            return bool(raw_valid)
+    status = str(res.get("verdict") or res.get("complianceStatus") or "").strip().upper()
+    return status in ("VALID", "COMPLIANT", "PASS", "ACCEPTED") if status else False
 
 
 def _erechnung_failure_state(res: dict[str, Any], min_score: int) -> tuple[bool, int, int, bool]:
     errors = res.get("errors")
     if errors is None:
-        errors = res.get("findings") or []
+        if isinstance(res.get("messages"), list):
+            errors = [m for m in res["messages"] if isinstance(m, dict) and str(m.get("level") or "").lower() in ("error", "fatal")]
+        else:
+            errors = res.get("findings") or []
     error_count = len(errors) if isinstance(errors, list) else (1 if errors else 0)
     is_valid = _erechnung_is_valid(res)
     raw_score = res.get("score", res.get("validationScore"))
@@ -135,6 +173,36 @@ def _erechnung_failure_state(res: dict[str, Any], min_score: int) -> tuple[bool,
             score = 0
     rejected = (not is_valid) or error_count > 0 or score < min_score
     return rejected, score, error_count, is_valid
+
+
+def _collect_erechnung_files(repo_root: Path, single_file: str, glob_pattern: str) -> list[Path]:
+    found: list[Path] = []
+    if single_file:
+        p = Path(single_file)
+        if not p.is_absolute() and not p.exists():
+            p = repo_root / p
+        if not p.is_file():
+            raise RuntimeError(f"erechnung-file not found: {single_file}")
+        found.append(p)
+    if glob_pattern:
+        pat = glob_pattern.strip()
+        if pat.startswith("/") or ".." in Path(pat).parts:
+            raise RuntimeError(f"Unsafe erechnung-glob rejected: {glob_pattern}")
+        root_res = repo_root.resolve()
+        for match in sorted(root_res.glob(pat)):
+            if not match.is_file() or match.is_symlink():
+                continue
+            try:
+                match.resolve().relative_to(root_res)
+            except ValueError:
+                continue
+            if match not in found:
+                found.append(match)
+            if len(found) >= MAX_ERECHNUNG_GLOB_FILES:
+                break
+    if not found:
+        raise RuntimeError("Check 'erechnung' requires 'erechnung-file' or matching 'erechnung-glob'.")
+    return found
 
 
 def _default_github_api(
@@ -213,12 +281,27 @@ def post_or_update_pr_comment(
         return False
 
 
+def _invoice_payload(inv_path: Path) -> dict[str, Any]:
+    raw_bytes = inv_path.read_bytes()
+    if inv_path.suffix.lower() == ".pdf" or raw_bytes.startswith(b"%PDF"):
+        return {
+            "pdfBase64": base64.b64encode(raw_bytes).decode("ascii"),
+            "filename": inv_path.name,
+        }
+    return {
+        "xml": raw_bytes.decode("utf-8", errors="replace"),
+        "filename": inv_path.name,
+    }
+
+
 def run_gate(
     env: dict[str, str],
     *,
     post_json: Callable[[str, dict[str, Any], str], tuple[dict[str, Any], dict[str, str]]] | None = None,
     gh_api: Callable[[str, str, str, dict[str, Any] | None], Any] | None = None,
+    http_json: Callable[[str, str, dict[str, Any] | None], dict[str, Any]] | None = None,
 ) -> int:
+    using_default_poster = post_json is None
     poster = post_json or _default_post_json
     url = (env.get("INPUT_URL") or "").strip()
     checks = _normalize_checks(env.get("INPUT_CHECKS") or "bfsg,dsgvo")
@@ -231,17 +314,27 @@ def run_gate(
     verify_proofs = _parse_bool(env.get("INPUT_VERIFY_ATTESTATION"), default=True)
     comment_on_pr = _parse_bool(env.get("INPUT_COMMENT_ON_PR"), default=False)
     erechnung_file_str = (env.get("INPUT_ERECHNUNG_FILE") or "").strip()
+    erechnung_glob_str = (env.get("INPUT_ERECHNUNG_GLOB") or "").strip()
+    kosit_mode = _parse_bool(env.get("INPUT_KOSIT_MODE"), default=False)
+    sbom_file_str = (env.get("INPUT_SBOM_FILE") or "").strip()
+    cra_manifest_str = (env.get("INPUT_CRA_MANIFEST") or "").strip()
+    ai_manifest_str = (env.get("INPUT_AI_MANIFEST") or "").strip()
+    private_prefixes_raw = (env.get("INPUT_PRIVATE_PREFIXES") or "").strip()
+    fail_on_kev = _parse_bool(env.get("INPUT_FAIL_ON_KEV"), default=True)
+    generate_srp_draft = _parse_bool(env.get("INPUT_GENERATE_SRP_DRAFT"), default=False)
+    repo_root = Path(env.get("INPUT_REPO_PATH") or env.get("GITHUB_WORKSPACE") or ".").resolve()
+    repo_hash = _compute_repo_hash(env)
     gh_output = env.get("GITHUB_OUTPUT")
     gh_summary = env.get("GITHUB_STEP_SUMMARY")
 
-    if not url and checks != ["erechnung"]:
+    if not url and not set(checks).issubset(LOCAL_ONLY_CHECKS):
         print("::error::Missing required 'url' input.", file=sys.stderr)
         return 1
     if not checks:
         print("::error::No valid checks specified in 'checks' input.", file=sys.stderr)
         return 1
 
-    target_label = url or erechnung_file_str
+    target_label = url or erechnung_file_str or erechnung_glob_str or repo_root.name
     host_for_badge = _extract_host(url) if url else ""
     md = [
         f"## 🛡️ EU Compliance Gate — `{target_label}`",
@@ -260,15 +353,37 @@ def run_gate(
     ])
     failed = False
     erechnung_fix_needed = False
+    cra_ran = False
     details: list[str] = []
     enrichment_lines: list[str] = []
     results_by_check: dict[str, dict[str, Any]] = {}
     attestation_rows: list[dict[str, Any]] = []
     credits_remaining: str | None = None
+    cached_dep_scan: dict[str, Any] | None = None
+
+    def get_dep_scan(extra_prefixes: list[str] | None = None) -> dict[str, Any]:
+        nonlocal cached_dep_scan
+        if cached_dep_scan is None or extra_prefixes:
+            cli_prefixes = [p.strip() for p in private_prefixes_raw.split(",") if p.strip()]
+            all_prefixes = cli_prefixes + list(extra_prefixes or [])
+            cached_dep_scan = cra_scanner.scan_local_dependencies(
+                repo_root,
+                sbom_file=sbom_file_str,
+                private_prefixes=all_prefixes,
+            )
+        return cached_dep_scan
 
     def call_and_track(path: str, payload: dict[str, Any]) -> dict[str, Any]:
         nonlocal credits_remaining
-        res, hdrs = poster(path, payload, api_key)
+        if using_default_poster and repo_hash:
+            res, hdrs = _default_post_json(
+                path,
+                payload,
+                api_key,
+                extra_headers={"X-Liebreich-Repo-Hash": repo_hash},
+            )
+        else:
+            res, hdrs = poster(path, payload, api_key)
         rem = hdrs.get("x-liebreich-credits-remaining")
         if rem is not None and str(rem).strip() != "":
             credits_remaining = str(rem).strip()
@@ -399,50 +514,150 @@ def run_gate(
                     details.append(f"- **[NIS2/DORA]** Critical gaps: {', '.join(str(g) for g in gaps[:4])}")
                 check_proof("nis2", res)
 
-            elif chk == "erechnung":
-                if not erechnung_file_str:
-                    raise RuntimeError("Check 'erechnung' requires 'erechnung-file' pointing to a local XML or ZUGFeRD PDF.")
-                inv_path = Path(erechnung_file_str)
-                if not inv_path.is_file():
-                    raise RuntimeError(f"erechnung-file not found: {erechnung_file_str}")
-                raw_bytes = inv_path.read_bytes()
-                if inv_path.suffix.lower() == ".pdf" or raw_bytes.startswith(b"%PDF"):
-                    req_payload: dict[str, Any] = {
-                        "pdfBase64": base64.b64encode(raw_bytes).decode("ascii"),
-                        "filename": inv_path.name,
-                    }
-                else:
-                    req_payload = {
-                        "xml": raw_bytes.decode("utf-8", errors="replace"),
-                        "filename": inv_path.name,
-                    }
-                res = call_and_track("erechnung-check", req_payload)
-                results_by_check["erechnung"] = res
-                fmt = str(res.get("format") or res.get("profile") or "EN 16931")
-                errs = res.get("errors")
-                if errs is None:
-                    errs = res.get("findings") or []
-                rejected, score, cnt, is_valid = _erechnung_failure_state(res, min_score)
-                write_output("erechnung_valid", "true" if is_valid else "false", gh_output)
-                if rejected:
+            elif chk in ("erechnung", "erechnung-kosit"):
+                use_kosit = (chk == "erechnung-kosit") or kosit_mode
+                if use_kosit and not api_key:
+                    raise RuntimeError("KoSIT XRechnung 3.0.2 check ('erechnung-kosit' / kosit-mode=true) requires 'api-key' (KoSIT token).")
+                inv_files = _collect_erechnung_files(repo_root, erechnung_file_str, erechnung_glob_str)
+                endpoint = "kosit-report" if use_kosit else "erechnung-check"
+                all_valid = True
+                worst_score = 100
+                total_errs = 0
+                last_res: dict[str, Any] = {}
+                batch_results: list[dict[str, Any]] = []
+                for inv_path in inv_files:
+                    req_payload = _invoice_payload(inv_path)
+                    res = call_and_track(endpoint, req_payload)
+                    last_res = res
+                    batch_results.append(res)
+                    errs = res.get("errors")
+                    if errs is None:
+                        if isinstance(res.get("messages"), list):
+                            errs = [m for m in res["messages"] if isinstance(m, dict) and str(m.get("level") or "").lower() in ("error", "fatal")]
+                        else:
+                            errs = res.get("findings") or []
+                    rejected, score, cnt, is_valid = _erechnung_failure_state(res, min_score)
+                    worst_score = min(worst_score, score)
+                    total_errs += cnt
+                    if not is_valid:
+                        all_valid = False
+                    if rejected:
+                        failed = True
+                        erechnung_fix_needed = True
+                    err_items = errs if isinstance(errs, list) else [errs]
+                    for err in err_items[:5]:
+                        if isinstance(err, dict):
+                            rule_id = err.get("ruleId") or err.get("code") or "ERR"
+                            message = err.get("message") or err.get("title") or err.get("text") or err.get("remediation") or err
+                            details.append(f"- **[EN 16931 `{rule_id}`]**: {message}")
+                            if rejected:
+                                print(f"::error::EN 16931 {rule_id}: {' '.join(str(message).split())}", file=sys.stderr)
+                        else:
+                            details.append(f"- **[EN 16931]**: {err}")
+                            if rejected:
+                                print(f"::error::EN 16931: {' '.join(str(err).split())}", file=sys.stderr)
+                    if rejected:
+                        print(ERECHNUNG_FIX_HINT, file=sys.stderr)
+                    check_proof(chk, res)
+
+                write_output("erechnung_valid", "true" if all_valid else "false", gh_output)
+                write_output("erechnung_files_checked", len(inv_files), gh_output)
+                results_by_check[chk] = last_res if len(batch_results) == 1 else {"filesChecked": len(batch_results), "results": batch_results}
+                fmt = str(last_res.get("scenario") or last_res.get("format") or last_res.get("profile") or ("KoSIT XRechnung 3.0.2" if use_kosit else "EN 16931"))
+                label = f"KoSIT XRechnung ({fmt})" if use_kosit else f"XRechnung / ZUGFeRD ({fmt})"
+                md.append(f"| **{label}** | `{worst_score}/100` | **{'VALID' if all_valid else 'INVALID'}** | {total_errs} | {'✅ PASS' if all_valid and worst_score >= min_score and total_errs == 0 else '❌ FAIL'} |")
+
+            elif chk == "cra":
+                cra_ran = True
+                hygiene = cra_scanner.inspect_cra_repo_hygiene(repo_root, cra_manifest_path=cra_manifest_str)
+                dep_scan = get_dep_scan(hygiene.get("privatePrefixes") or [])
+                if dep_scan["components"] and not dep_scan["hasFormalSbom"]:
+                    sbom_out = repo_root / "liebreich-sbom.cdx.json"
+                    sbom_doc = cra_scanner.build_cyclonedx_sbom(dep_scan["components"], product_name=hygiene["productName"])
+                    sbom_out.write_text(json.dumps(sbom_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    write_output("sbom_path", str(sbom_out), gh_output)
+
+                osv_res = cra_scanner.query_osv_batch(dep_scan["components"], http_json=http_json)
+                cra_req = cra_scanner.build_bounded_cra_payload(
+                    matched_cves=osv_res["matchedCves"],
+                    dep_scan=dep_scan,
+                    hygiene=hygiene,
+                    repo_hash=repo_hash,
+                )
+                if generate_srp_draft:
+                    cra_req["generateSrpDraft"] = True
+                    # Re-check strict < 32 KiB bound after adding optional flag.
+                    if len(json.dumps(cra_req, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) >= cra_scanner.MAX_CRA_PAYLOAD_BYTES:
+                        raise cra_scanner.PayloadTooLargeError("CRA payload exceeds strict < 32 KiB bound.")
+
+                res = call_and_track("cra-enisa-check", cra_req)
+                results_by_check["cra"] = res
+                score = int(res.get("craScore") or 0)
+                grade = str(res.get("grade") or "—")
+                exploits = res.get("activeExploits") or []
+                exploit_count = int(res.get("activeExploitsCount") if res.get("activeExploitsCount") is not None else len(exploits))
+                write_output("cra_score", score, gh_output)
+                write_output("active_exploits_count", exploit_count, gh_output)
+
+                kev_fail = fail_on_kev and exploit_count > 0
+                ok = (not kev_fail) and (score >= min_score)
+                if not ok:
                     failed = True
-                    erechnung_fix_needed = True
-                md.append(f"| **XRechnung / ZUGFeRD ({fmt})** | `{score}/100` | **{'VALID' if is_valid else 'INVALID'}** | {cnt} | {'✅ PASS' if not rejected else '❌ FAIL'} |")
-                err_items = errs if isinstance(errs, list) else [errs]
-                for err in err_items[:5]:
-                    if isinstance(err, dict):
-                        rule_id = err.get("ruleId", "ERR")
-                        message = err.get("message") or err.get("title") or err.get("remediation") or err
-                        details.append(f"- **[EN 16931 `{rule_id}`]**: {message}")
-                        if rejected:
-                            print(f"::error::EN 16931 {rule_id}: {' '.join(str(message).split())}", file=sys.stderr)
-                    else:
-                        details.append(f"- **[EN 16931]**: {err}")
-                        if rejected:
-                            print(f"::error::EN 16931: {' '.join(str(err).split())}", file=sys.stderr)
-                if rejected:
-                    print(ERECHNUNG_FIX_HINT, file=sys.stderr)
-                check_proof("erechnung", res)
+
+                md.append(f"| **EU CRA Art. 14 (ENISA EUVD / KEV)** | `{score}/100` | **{grade}** | {exploit_count} active | {'✅ PASS' if ok else '❌ FAIL'} |")
+                degraded = sorted(set(list(osv_res.get("degradedSources") or []) + list(res.get("degradedSources") or [])))
+                if degraded:
+                    details.append(f"- **[CRA Upstream Degraded]** Unavailable source(s): `{', '.join(degraded)}` (results may be incomplete — re-run before claiming full clearance).")
+                if exploit_count > 0:
+                    details.append(
+                        f"- **[CRA Art. 14 — 24h EARLY WARNING]** `{exploit_count}` actively exploited CVE(s) detected. "
+                        f"{cra_scanner.ENISA_SRP_DISCLAIMER}"
+                    )
+                    for ex in exploits[:5]:
+                        if isinstance(ex, dict):
+                            details.append(f"  - `{ex.get('cveId')}` (EUVD: `{ex.get('euvdId') or '—'}`, KEV: `{bool(ex.get('inCisaKev'))}`)")
+                if exploit_count > 0 or generate_srp_draft:
+                    enriched_exploits = []
+                    for ex in exploits:
+                        if isinstance(ex, dict):
+                            cid = str(ex.get("cveId") or "").upper()
+                            item = dict(ex)
+                            item.setdefault("affectedPurls", osv_res["affectedPurlsByCve"].get(cid, []))
+                            enriched_exploits.append(item)
+                    pack = res.get("enisaSrpPack") if isinstance(res.get("enisaSrpPack"), dict) else cra_scanner.build_enisa_srp_pack(
+                        active_exploits=enriched_exploits,
+                        manufacturer_name=hygiene["manufacturerName"],
+                        contact_email=hygiene["contactEmail"],
+                        product_name=hygiene["productName"],
+                        member_states=hygiene["memberStates"] or None,
+                        proof=res.get("proof") if isinstance(res.get("proof"), dict) else None,
+                    )
+                    pack_path = repo_root / "cra-art14-enisa-srp-pack.json"
+                    dossier_path = repo_root / "cra-art14-enisa-srp-dossier.html"
+                    pack_path.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    dossier_path.write_text(cra_scanner.render_enisa_srp_dossier_html(pack), encoding="utf-8")
+                    write_output("enisa_srp_pack_path", str(pack_path), gh_output)
+                check_proof("cra", res)
+
+            elif chk == "ai-act":
+                dep_scan = get_dep_scan()
+                res = ai_act_scanner.scan_ai_act_compliance(
+                    repo_root,
+                    components=dep_scan["components"],
+                    ai_manifest_path=ai_manifest_str,
+                )
+                results_by_check["ai-act"] = res
+                score = int(res.get("aiActScore") or 0)
+                grade = str(res.get("grade") or "—")
+                findings = res.get("findings") or []
+                write_output("ai_act_score", score, gh_output)
+                ok = score >= min_score
+                if not ok:
+                    failed = True
+                md.append(f"| **EU AI Act (Art. 50 / Annex III–IV)** | `{score}/100` | **{grade}** | {len(findings)} | {'✅ PASS' if ok else '❌ FAIL'} |")
+                for f in findings[:5]:
+                    if isinstance(f, dict):
+                        details.append(f"- **[AI Act `{f.get('ruleId')}`]** ({f.get('severity')}): {f.get('message')}")
 
             elif chk == "company-enrich":
                 host = _extract_host(url)
@@ -462,10 +677,7 @@ def run_gate(
                     f"- **ATS Hiring Velocity:** `{hiring.get('hiringVelocityBand') or 'QUIET'}` ({hiring.get('totalOpenRoles', 0)} open roles)",
                 ])
                 check_proof("company-enrich", res)
-    except WalletExhaustedError as exc:
-        print(f"::error::{exc}", file=sys.stderr)
-        return 1
-    except RuntimeError as exc:
+    except (WalletExhaustedError, cra_scanner.PayloadTooLargeError, cra_scanner.PrivatePackageLeakError, RuntimeError) as exc:
         print(f"::error::{exc}", file=sys.stderr)
         return 1
 
@@ -474,6 +686,9 @@ def run_gate(
 
     if erechnung_fix_needed:
         md.extend(["", ERECHNUNG_FIX_HINT])
+
+    if cra_ran:
+        md.extend(["", f"> ℹ️ **ENISA SRP Transparency:** {cra_scanner.ENISA_SRP_DISCLAIMER}"])
 
     if enrichment_lines:
         md.extend(["", "### B2B Company Enrichment Profile", *enrichment_lines])
@@ -502,9 +717,9 @@ def run_gate(
 
     if artifact_path_str:
         artifact_doc = {
-            "schema": "liebreich-ci-compliance-artifact/v1",
+            "schema": "liebreich-ci-compliance-artifact/v2",
             "generatedAtIso": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "target": url,
+            "target": url or target_label,
             "checks": checks,
             "minScore": min_score,
             "passed": not failed,
@@ -517,10 +732,10 @@ def run_gate(
         art_path.parent.mkdir(parents=True, exist_ok=True)
         art_path.write_text(json.dumps(artifact_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         write_output("artifact_path", str(art_path), gh_output)
-        md.extend(["", f"📦 **Proof-Carrying JSON Artifact:** `{art_path}` (upload with `actions/upload-artifact@v4` for ISO 27001 / NIS2 / DORA / BFSG audit trails)."])
+        md.extend(["", f"📦 **Proof-Carrying JSON Artifact:** `{art_path}` (upload with `actions/upload-artifact@v4` for CRA Annex VII / ISO 27001 / NIS2 / DORA / BFSG audit trails)."])
 
     if not api_key:
-        q = urllib.parse.quote(url, safe="")
+        q = urllib.parse.quote(url or target_label, safe="")
         md.extend([
             "",
             f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts** via instant Stripe checkout: **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q}&src=gh-action)** · **[€39 Quick-Fix Remediation Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q}&src=gh-action)** · **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q}&src=gh-action)**.",
@@ -535,7 +750,7 @@ def run_gate(
         post_or_update_pr_comment(env, summary_text, gh_api=gh_api)
 
     if failed:
-        print(f"::error::Compliance gate failed (minimum required score: {min_score}/100 or invalid Ed25519 attestation).", file=sys.stderr)
+        print(f"::error::Compliance gate failed (minimum required score: {min_score}/100, active EUVD/KEV exploit, or invalid Ed25519 attestation).", file=sys.stderr)
         return 1
     return 0
 

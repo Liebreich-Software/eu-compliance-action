@@ -1,13 +1,38 @@
-# EU Website Compliance Gate — GitHub Action (`v1.3.4`)
+# EU Compliance Gate — GitHub Action (`v2.0.0`)
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 
-Deterministic, zero-dependency GitHub Action for European web, SaaS, and compliance engineering teams. Catch **European Accessibility Act (EAA / EN 301 549 / WCAG 2.2 AA / German § 14 BFSG)** violations, **GDPR / § 25 TDDDG pre-consent cookies**, **remote Google Fonts IP leaks**, **NIS2 (§ 30 BSIG) / EU DORA supplier risk**, **XRechnung 3.0 & ZUGFeRD (EN 16931) XML/PDF invoice errors**, **4-pillar 360° site checks**, and **B2B company/vendor enrichment** on every Pull Request — with **sticky Pull Request compliance comments, live SVG badges, and cryptographically verified Ed25519 Proof-Carrying Job Summaries & JSON Audit Artifacts**.
+Deterministic, zero-dependency GitHub Action for European software, web, SaaS, and compliance engineering teams. Run **EU Cyber Resilience Act (CRA) Art. 14** (`24h` ENISA EUVD / CISA KEV / EPSS readiness with 100% local SBOM/lockfile parsing & zero source egress), **EU AI Act** (Art. 50 transparency & Annex III/IV model-pinning / SHA-256 prompt-drift checks), **KoSIT v1.6.3 XRechnung 3.0.2 & ZUGFeRD / EN 16931** invoice gates, **WCAG 2.2 AA / EAA / § 14 BFSG**, **GDPR / § 25 TDDDG**, **NIS2 (§ 30 BSIG) / EU DORA supplier risk**, **4-pillar 360° site checks**, and **B2B company/vendor enrichment** on every Pull Request — with **sticky Pull Request compliance comments, live SVG badges, OpenVEX/CSAF & ENISA SRP 24h drafts, and cryptographically verified Ed25519 Proof-Carrying Job Summaries & JSON Audit Artifacts**.
 
 Built and operated in Germany by **[Liebreich Software](https://liebreichsoftware.com)**.
 
 > **New (Dec 2026):** Read our anonymized **[DACH BFSG / WCAG 2.1 AA Praxis-Teardown (n = 66)](docs/DACH-BFSG-PRAXIS-TEARDOWN-2026.md)** ([Live Ed25519 Index](https://liebreichsoftware.com/bfsg-index/#praxis-teardowns) · [Free Instant Domain Check](https://liebreichsoftware.com/verify/)).
+
+---
+
+## New in `v2.0.0`: EU CRA Art. 14 (ENISA EUVD / CISA KEV) & EU AI Act CI Gate
+
+Parses CycloneDX (`1.4–1.6`), SPDX (`2.2/2.3/3.0`), and 10 lockfile formats **100% locally** (`0` source code upload, private package scopes stripped via `private-prefixes` before querying `api.osv.dev`), then evaluates public component metadata (`< 32 KiB`) against our live Ed25519-signed `POST https://liebreichsoftware.com/api/v1/cra-enisa-check` engine (ENISA EUVD + CISA KEV + FIRST EPSS). Note: ENISA's Single Reporting Platform (SRP) does not currently expose a public submission API, so the action outputs an honest, copy-paste-ready 24h SRP JSON draft + print-ready A4 HTML dossier.
+
+```yaml
+on: [pull_request]
+jobs:
+  cra-ai-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Liebreich-Software/eu-compliance-action@v2
+        with:
+          checks: "cra,ai-act"
+          private-prefixes: "@acme-internal/"
+          fail-on-kev: "true"
+          comment-on-pr: "true"
+          verify-attestation: "true"
+```
 
 ---
 
@@ -32,7 +57,7 @@ No dummy `url` is required for local invoice-only validation. Invalid XRechnung 
 
 ---
 
-## Quick Start (`v1.3.0` — Sticky PR Comment Bot + Ed25519 Proofs)
+## Quick Start (`v2.0.0` — Sticky PR Comment Bot + Ed25519 Proofs)
 
 ```yaml
 name: EU Compliance Gate
@@ -49,10 +74,10 @@ jobs:
     steps:
       - name: Run Deterministic EU Compliance Gate (with Sticky PR Comment & Ed25519 Proof)
         id: gate
-        uses: Liebreich-Software/eu-compliance-action@v1
+        uses: Liebreich-Software/eu-compliance-action@v2
         with:
           url: "https://your-staging-site.example.com"
-          checks: "bfsg,dsgvo,domain"   # Also supports: website-360, nis2, company-enrich, erechnung
+          checks: "bfsg,dsgvo,domain"   # Also supports: cra, ai-act, website-360, nis2, company-enrich, erechnung, erechnung-kosit
           min-score: "80"
           comment-on-pr: "true"
           verify-attestation: "true"
@@ -123,8 +148,10 @@ jobs:
 3. **`domain`** — **NIS2 / EU DORA** domain cyber hygiene (SPF 10-lookup limit, DMARC enforcement, DNS CAA, TLS 1.3 expiry, HTTP security headers, `/.well-known/security.txt`).
 4. **`website-360`** — Combined 4-pillar **360° Website Legal & Security Audit** (GDPR + WCAG/BFSG + § 5 DDG Imprint + Cyber) in one parallel call.
 5. **`nis2`** — 4-layer **NIS2 (§ 30 BSIG) & EU DORA Supplier KYB + Cyber Risk Dossier** (DMARC/TLS, DACH Impressum, EU VIES VAT & GLEIF LEI).
-6. **`erechnung`** — **XRechnung 3.0 & ZUGFeRD / Factur-X (EN 16931)** RAM-only XML/PDF invoice validator in CI (`erechnung-file`).
-7. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 89 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
+6. **`erechnung` / `erechnung-kosit`** — **XRechnung 3.0.2 & ZUGFeRD / Factur-X (EN 16931)** RAM-only XML/PDF invoice validator in CI (`erechnung-file` or `erechnung-glob` up to 10 fixtures; optional `kosit-mode: "true"` via KoSIT v1.6.3 with token).
+7. **`cra`** — **EU Cyber Resilience Act (CRA) Art. 14 / Annex VII** active-exploit CI gate (local SBOM/lockfile scan, private prefix stripping, `< 32 KiB` metadata check against live ENISA EUVD / CISA KEV / EPSS via `POST /api/v1/cra-enisa-check`, OpenVEX/CSAF + copy-paste ENISA SRP 24h draft).
+8. **`ai-act`** — **EU AI Act Art. 50 & Annex III/IV** local manifest check (transparency disclosures, risk class, model pinning & SHA-256 prompt-drift detection).
+9. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 89 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
 
 Every signed response carries a deterministic **Ed25519 `proof` block** verifiable via `https://liebreichsoftware.com/.well-known/jwks.json`, `POST /api/v1/verify-attestation`, or offline in Python (`pip install liebreich`) and Node.js (`npx -y liebreich-mcp-compliance`).
 

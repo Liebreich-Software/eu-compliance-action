@@ -1,5 +1,5 @@
-name: "EU Website Compliance Gate (WCAG 2.2 / EAA / BFSG + GDPR + Ed25519 Proofs)"
-description: "CI/CD gate for WCAG 2.2 AA (EAA/BFSG), GDPR trackers, 360° site checks, B2B enrichment & Ed25519 proof artifacts."
+name: "EU CRA, AI Act, WCAG/BFSG, GDPR & KoSIT XRechnung Gate (Ed25519 Proofs)"
+description: "CI/CD gate: EU CRA Art. 14 (ENISA EUVD/KEV), EU AI Act, KoSIT XRechnung 3.0.2, WCAG 2.2 AA/BFSG & Ed25519 proofs."
 author: "Liebreich Software"
 branding:
   icon: "shield"
@@ -7,23 +7,59 @@ branding:
 
 inputs:
   url:
-    description: "Public staging/production URL or domain to audit (e.g. https://staging.example.com). Optional when running only the local 'erechnung' file check."
+    description: "Public staging/production URL or domain to audit (optional when running only local checks: cra, ai-act, erechnung, erechnung-kosit)."
     required: false
     default: ""
   checks:
-    description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung (default: bfsg,dsgvo)"
+    description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung, erechnung-kosit, cra, ai-act (default: bfsg,dsgvo)"
     required: false
     default: "bfsg,dsgvo"
   erechnung-file:
-    description: "Optional local path to an XRechnung 3.0 XML or ZUGFeRD/Factur-X PDF invoice to validate when 'erechnung' check is enabled."
+    description: "Optional local path to an XRechnung 3.0 XML or ZUGFeRD/Factur-X PDF invoice to validate when 'erechnung' or 'erechnung-kosit' is enabled."
     required: false
     default: ""
+  erechnung-glob:
+    description: "Optional repo-relative glob of up to 10 XRechnung XML/ZUGFeRD PDF regression fixtures to validate per PR."
+    required: false
+    default: ""
+  kosit-mode:
+    description: "Route e-invoice checks through RAM-only KoSIT v1.6.3 XRechnung 3.0.2 endpoint ('true' or 'false'; requires api-key/KoSIT token)."
+    required: false
+    default: "false"
+  sbom-file:
+    description: "Optional path to a CycloneDX (1.4-1.6) or SPDX (2.2/2.3/3.0) JSON SBOM. Auto-discovers SBOMs or parses 10 lockfile formats locally."
+    required: false
+    default: ""
+  cra-manifest:
+    description: "Optional path to .liebreich/cra-manifest.yaml (support period, signing method, private prefixes, ENISA SRP metadata)."
+    required: false
+    default: ""
+  ai-manifest:
+    description: "Optional path to .liebreich/ai-system-manifest.yaml (Art. 50 transparency, Annex III risk class, model pinning, prompt globs)."
+    required: false
+    default: ""
+  private-prefixes:
+    description: "Comma-separated private package prefixes/scopes to strip locally before querying api.osv.dev (e.g. '@acme-internal/,internal-')."
+    required: false
+    default: ""
+  fail-on-kev:
+    description: "Fail the CI gate immediately when an active ENISA EUVD or CISA KEV vulnerability is detected ('true' or 'false')."
+    required: false
+    default: "true"
+  generate-srp-draft:
+    description: "Always write the 1:1 ENISA SRP 24h copy-paste JSON + print-ready A4 HTML pack even when 0 active exploits are found ('true' or 'false')."
+    required: false
+    default: "false"
+  telemetry:
+    description: "Send anonymized truncated SHA-256 X-Liebreich-Repo-Hash header (zero PII, zero repo name) ('true' or 'false')."
+    required: false
+    default: "true"
   min-score:
     description: "Minimum passing score (0-100) per scored check. Set to 0 for report-only mode."
     required: false
     default: "80"
   api-key:
-    description: "Optional Liebreich API key (120 req/min + full unmasked HTML fixes & contacts). €19 Prepaid Wallet (500 Pro calls, never expires): https://liebreichsoftware.com/pricing/?plan=agent-credits-19 or €49/mo API Pro: https://liebreichsoftware.com/pricing/?plan=api-pro-49"
+    description: "Optional Liebreich API key or KoSIT token (120 req/min + full fixes). €19 Prepaid Wallet: https://liebreichsoftware.com/pricing/?plan=agent-credits-19 | €49/mo API Pro: https://liebreichsoftware.com/pricing/?plan=api-pro-49"
     required: false
     default: ""
   artifact-path:
@@ -59,9 +95,27 @@ outputs:
   nis2-score:
     description: "NIS2 (§ 30 BSIG) / EU DORA supplier risk score (0-100)"
     value: ${{ steps.audit.outputs.nis2_score }}
+  cra-score:
+    description: "EU CRA Art. 14 / Annex VII readiness score (0-100)"
+    value: ${{ steps.audit.outputs.cra_score }}
+  active-exploits-count:
+    description: "Count of actively exploited ENISA EUVD / CISA KEV CVEs matched in public SBOM components"
+    value: ${{ steps.audit.outputs.active_exploits_count }}
+  ai-act-score:
+    description: "EU AI Act Art. 50 / Annex III-IV readiness score (0-100)"
+    value: ${{ steps.audit.outputs.ai_act_score }}
+  enisa-srp-pack-path:
+    description: "Path to generated ENISA SRP 24h copy-paste JSON pack (when triggered or requested)"
+    value: ${{ steps.audit.outputs.enisa_srp_pack_path }}
+  sbom-path:
+    description: "Path to locally generated CycloneDX 1.5 SBOM JSON (when built from lockfiles)"
+    value: ${{ steps.audit.outputs.sbom_path }}
   erechnung-valid:
-    description: "Whether the XRechnung/ZUGFeRD XML/PDF passed EN 16931 validation ('true' or 'false')"
+    description: "Whether all checked XRechnung/ZUGFeRD XML/PDF fixtures passed validation ('true' or 'false')"
     value: ${{ steps.audit.outputs.erechnung_valid }}
+  erechnung-files-checked:
+    description: "Number of e-invoice fixture files checked"
+    value: ${{ steps.audit.outputs.erechnung_files_checked }}
   attestation-verified:
     description: "Whether all attached Ed25519 cryptographic proofs verified cleanly ('true', 'false', or 'none')"
     value: ${{ steps.audit.outputs.attestation_verified }}
@@ -75,13 +129,22 @@ outputs:
 runs:
   using: "composite"
   steps:
-    - name: Run Deterministic Liebreich Compliance Gate
+    - name: Run Deterministic Liebreich Compliance Gate v2
       id: audit
       shell: bash
       env:
         INPUT_URL: ${{ inputs.url }}
         INPUT_CHECKS: ${{ inputs.checks }}
         INPUT_ERECHNUNG_FILE: ${{ inputs.erechnung-file }}
+        INPUT_ERECHNUNG_GLOB: ${{ inputs.erechnung-glob }}
+        INPUT_KOSIT_MODE: ${{ inputs.kosit-mode }}
+        INPUT_SBOM_FILE: ${{ inputs.sbom-file }}
+        INPUT_CRA_MANIFEST: ${{ inputs.cra-manifest }}
+        INPUT_AI_MANIFEST: ${{ inputs.ai-manifest }}
+        INPUT_PRIVATE_PREFIXES: ${{ inputs.private-prefixes }}
+        INPUT_FAIL_ON_KEV: ${{ inputs.fail-on-kev }}
+        INPUT_GENERATE_SRP_DRAFT: ${{ inputs.generate-srp-draft }}
+        INPUT_TELEMETRY: ${{ inputs.telemetry }}
         INPUT_MIN_SCORE: ${{ inputs.min-score }}
         INPUT_API_KEY: ${{ inputs.api-key }}
         INPUT_ARTIFACT_PATH: ${{ inputs.artifact-path }}

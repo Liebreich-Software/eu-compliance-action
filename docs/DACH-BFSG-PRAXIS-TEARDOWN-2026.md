@@ -24,4 +24,4 @@
 
 ## Sofort prüfen & in CI absichern
 - **Kostenloser Live-Check (Ed25519-Nachweis, ohne Anmeldung):** [https://liebreichsoftware.com/verify/](https://liebreichsoftware.com/verify/) (inkl. automatisiertem `39 €`-Quick-Fix-Paket & `299 €`-Komplett-Audit)
-- **CI-Regression-Schutz pro Pull Request:** `Liebreich-Software/eu-compliance-action@v1` direkt in `.github/workflows/` einbinden.
+- **CI-Regression-Schutz pro Pull Request:** `Liebreich-Software/eu-compliance-action@v2` direkt in `.github/workflows/` einbinden.

@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Liebreich-Software/eu-compliance-action@v1
+      - uses: Liebreich-Software/eu-compliance-action@v2
         with:
           checks: "erechnung"
           erechnung-file: "invoices/xrechnung.xml"
@@ -113,7 +113,7 @@ jobs:
           - "https://client-shop-1.de"
           - "https://client-shop-2.de"
     steps:
-      - uses: Liebreich-Software/eu-compliance-action@v1
+      - uses: Liebreich-Software/eu-compliance-action@v2
         with:
           url: ${{ matrix.shop }}
           checks: "bfsg,dsgvo,domain"
@@ -130,7 +130,7 @@ jobs:
 ### NIS2 / DORA Supplier Check + XRechnung / ZUGFeRD CI Validation
 ```yaml
       - name: NIS2 Vendor Risk & XRechnung EN 16931 Invoice Gate
-        uses: Liebreich-Software/eu-compliance-action@v1
+        uses: Liebreich-Software/eu-compliance-action@v2
         with:
           url: "https://vendor.example.com"
           checks: "nis2,erechnung"

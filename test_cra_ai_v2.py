@@ -468,3 +468,24 @@ class TestCraAndAiActV2(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_query_osv_batch_preserves_ghsa_case_for_vuln_detail_lookup():
+    """OSV /v1/vulns/<id> is case-sensitive (GHSA-jfh8-c2jp-5v3q != UPPER)."""
+    import cra_scanner
+    seen_urls = []
+
+    def fake_http(method, url, body):
+        seen_urls.append((method, url))
+        if method == "POST":
+            return {"results": [{"vulns": [{"id": "GHSA-jfh8-c2jp-5v3q"}]}]}
+        if url.endswith("/GHSA-jfh8-c2jp-5v3q"):
+            return {"id": "GHSA-jfh8-c2jp-5v3q", "aliases": ["CVE-2021-44228"]}
+        raise RuntimeError(f"404 unexpected case: {url}")
+
+    res = cra_scanner.query_osv_batch(
+        [{"name": "log4j-core", "version": "2.14.1", "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}],
+        http_json=fake_http,
+    )
+    assert "CVE-2021-44228" in res["matchedCves"], res
+    assert ("GET", f"{cra_scanner.OSV_VULN_URL_PREFIX}GHSA-jfh8-c2jp-5v3q") in seen_urls

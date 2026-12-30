@@ -829,7 +829,8 @@ def query_osv_batch(
             for vuln in entry.get("vulns") or []:
                 if not isinstance(vuln, dict):
                     continue
-                vid = str(vuln.get("id") or "").strip().upper()
+                vid_raw = str(vuln.get("id") or "").strip()
+                vid = vid_raw.upper()
                 aliases = [str(a).strip().upper() for a in (vuln.get("aliases") or []) if isinstance(a, str)]
                 cves = [cand for cand in ([vid] + aliases) if CVE_RE.match(cand)]
                 if cves:
@@ -840,8 +841,8 @@ def query_osv_batch(
                         affected_purls_by_cve.setdefault(cve, [])
                         if comp["purl"] not in affected_purls_by_cve[cve]:
                             affected_purls_by_cve[cve].append(comp["purl"])
-                elif vid:
-                    unresolved_advs.append((vid, comp["purl"]))
+                elif vid_raw:
+                    unresolved_advs.append((vid_raw, comp["purl"]))
 
     # Resolve GHSA/PYSEC/RUSTSEC aliases to canonical CVE IDs (bounded).
     resolved_cache: dict[str, list[str]] = {}

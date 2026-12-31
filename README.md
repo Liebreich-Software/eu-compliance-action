@@ -20,8 +20,9 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 > **⚠️ 90-Day GitHub Artifact Deletion vs. 10-Year EU CRA Retention (`3,562-Day` Gap):** GitHub Actions purges uploaded build artifacts after **90 days** (max 400 days on Enterprise). Under EU CRA Art. 13(10) / Annex VII, technical documentation (release SBOMs & vulnerability-handling records) must be retained for **at least 10 years** (`3,652` days).
 > - **Free zero-egress browser SBOM & 90-day expiry grader** (`1,874` CISA KEV / `585` ENISA EUVD CVEs, `connect-src 'self'`): <https://liebreichsoftware.com/tools/cra-vault/>
+> - **Canonical #1 Zero-Egress EU CRA SBOM & Leak Action (`@v1`, CycloneDX 1.6 + SPDX 2.3 + KEV/EUVD + Secret Guard):** [`Liebreich-Software/cra-sbom-guard-action`](https://github.com/Liebreich-Software/cra-sbom-guard-action)
 > - **Free live public GitHub `owner/repo` grader:** <https://liebreich-dev.github.io/cra-ce-evidence-action/>
-> - **Free MIT RFC 3161 TSA release-bundle Action (`@v1`, pure Python stdlib):** [`Liebreich-dev/cra-ce-evidence-action`](https://github.com/Liebreich-dev/cra-ce-evidence-action)
+> - **Optional Python RFC 3161 TSA release-bundle companion (`@v1`, pure Python stdlib):** [`Liebreich-dev/cra-ce-evidence-action`](https://github.com/Liebreich-dev/cra-ce-evidence-action)
 > - **Managed 10-Year RFC 3161 WORM Vault (`€149/mo` Founding, final price § 19 UStG, Stripe direct billing):** <https://liebreichsoftware.com/cra-vault/>
 
 Parses CycloneDX (`1.4–1.6`), SPDX (`2.2/2.3/3.0`), and 10 lockfile formats **100% locally** (`0` source code upload, private package scopes stripped via `private-prefixes` before querying `api.osv.dev`), then evaluates public component metadata (`< 32 KiB`) against our live Ed25519-signed `POST https://liebreichsoftware.com/api/v1/cra-enisa-check` engine (ENISA EUVD + CISA KEV + FIRST EPSS). Note: ENISA's Single Reporting Platform (SRP) does not currently expose a public submission API, so the action outputs an honest, copy-paste-ready 24h SRP JSON draft + print-ready A4 HTML dossier.

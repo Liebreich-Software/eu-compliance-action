@@ -1,5 +1,7 @@
 # EU Compliance Gate — GitHub Action (`v2.0.2`)
 
+[![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Install%20Action-238636.svg)](https://github.com/marketplace/actions/eu-website-compliance-gate-wcag-2-2-eaa-bfsg-gdpr-ed25519-proofs)
+
 > **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.2`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)

@@ -159,7 +159,16 @@ class TestCraAndAiActV2(unittest.TestCase):
             self.assertIn("Honesty Notice", html_pack)
             self.assertIn("EUVD-2024-12345", html_pack)
 
-            # Verify repoHash sent instead of plaintext repo name.
+            # Default (unset INPUT_TELEMETRY): repoHash MUST stay empty (opt-in only).
+            cra_sent_default = sent_payloads[0][1]
+            self.assertNotIn("acme/demo-app", json.dumps(cra_sent_default))
+            self.assertEqual(cra_sent_default["repoHash"], "")
+
+            # Explicit opt-in (INPUT_TELEMETRY="true"): sends truncated SHA-256, never plaintext repo name.
+            sent_payloads.clear()
+            env_opt_in = dict(env, INPUT_TELEMETRY="true")
+            rc_opt_in = run_gate.run_gate(env_opt_in, post_json=fake_post, http_json=fake_http)
+            self.assertEqual(rc_opt_in, 1)
             cra_sent = sent_payloads[0][1]
             self.assertNotIn("acme/demo-app", json.dumps(cra_sent))
             expected_hash = hashlib.sha256(b"acme/demo-app").hexdigest()[:16]

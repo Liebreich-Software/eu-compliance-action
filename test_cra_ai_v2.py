@@ -489,3 +489,28 @@ def test_query_osv_batch_preserves_ghsa_case_for_vuln_detail_lookup():
     )
     assert "CVE-2021-44228" in res["matchedCves"], res
     assert ("GET", f"{cra_scanner.OSV_VULN_URL_PREFIX}GHSA-jfh8-c2jp-5v3q") in seen_urls
+
+
+def test_telemetry_defaults_to_opt_in_false():
+    """Zero-egress consistency: telemetry must default to false in both action.yml and run_gate.py."""
+    from pathlib import Path
+    import re
+    import run_gate
+
+    action_txt = (Path(__file__).resolve().parent / "action.yml").read_text(encoding="utf-8")
+    m = re.search(r"(?ms)^  telemetry:\n(.*?)(?=^  \S|\Z)", action_txt)
+    assert m, "telemetry input missing from action.yml"
+    assert 'default: "false"' in m.group(1), m.group(1)
+
+    for env in (
+        {"GITHUB_REPOSITORY": "acme/demo-repo"},
+        {"GITHUB_REPOSITORY": "acme/demo-repo", "INPUT_TELEMETRY": ""},
+        {"GITHUB_REPOSITORY": "acme/demo-repo", "INPUT_TELEMETRY": "   "},
+        {"GITHUB_REPOSITORY": "acme/demo-repo", "INPUT_TELEMETRY": "false"},
+        {"GITHUB_REPOSITORY": "acme/demo-repo", "INPUT_TELEMETRY": "0"},
+    ):
+        assert run_gate._compute_repo_hash(env) == "", f"Unexpected hash for {env}"
+
+    for val in ("true", "TRUE", "1"):
+        h = run_gate._compute_repo_hash({"GITHUB_REPOSITORY": "acme/demo-repo", "INPUT_TELEMETRY": val})
+        assert len(h) == 16 and re.fullmatch(r"[0-9a-f]{16}", h), f"Unexpected opt-in hash for {val}: {h}"

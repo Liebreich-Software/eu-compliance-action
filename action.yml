@@ -51,9 +51,9 @@ inputs:
     required: false
     default: "false"
   telemetry:
-    description: "Send anonymized truncated SHA-256 X-Liebreich-Repo-Hash header (zero PII, zero repo name) ('true' or 'false')."
+    description: "Opt-in anonymized truncated SHA-256 X-Liebreich-Repo-Hash header (zero PII, zero repo name; default false) ('true' or 'false')."
     required: false
-    default: "true"
+    default: "false"
   min-score:
     description: "Minimum passing score (0-100) per scored check. Set to 0 for report-only mode."
     required: false

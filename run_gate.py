@@ -135,7 +135,7 @@ def _parse_bool(raw: str | None, default: bool = True) -> bool:
 
 
 def _compute_repo_hash(env: dict[str, str]) -> str:
-    if not _parse_bool(env.get("INPUT_TELEMETRY"), default=True):
+    if not _parse_bool(env.get("INPUT_TELEMETRY"), default=False):
         return ""
     repo = (env.get("GITHUB_REPOSITORY") or "").strip().lower()
     if not repo:

@@ -1,11 +1,11 @@
-# EU Compliance Gate — GitHub Action (`v2.0.3`)
+# EU Compliance Gate — GitHub Action (`v2.0.4`)
 
 [![Test Gate](https://github.com/Liebreich-Software/eu-compliance-action/actions/workflows/ci.yml/badge.svg)](https://github.com/Liebreich-Software/eu-compliance-action/actions/workflows/ci.yml)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Install%20Action-238636.svg)](https://github.com/marketplace/actions/eu-website-compliance-gate-wcag-2-2-eaa-bfsg-gdpr-ed25519-proofs)
 
-> **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.3`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
+> **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.4`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
 > **Enterprise Procurement & Security Review:** [1-Page Zero-Egress Security & GDPR AVV (PDF, 97 KB)](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf) · [2-Page CAIQ-Lite v4.0.3 (PDF, 125 KB)](https://liebreichsoftware.com/assets/docs/liebreich-enterprise-caiq-lite-2027.pdf) · [CycloneDX 1.5 SBOM Index (JSON)](https://liebreichsoftware.com/assets/docs/liebreich-sbom-index-2027.json) · [15s Live Walkthrough MP4 (234 KB)](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.mp4) · [SECURITY.md](SECURITY.md).  
-> **Local zero-install companions:** `uvx liebreich xrechnung ./invoice.xml` · `npx -y liebreich-mcp-compliance audit https://example.com` · `brew install liebreich-software/tap/xrechnung-cli`.
+> **Local zero-install companions:** `uvx liebreich xrechnung ./invoice.xml` · `uvx liebreich zeroci .` · `npx -y liebreich-mcp-compliance audit https://example.com` · `brew install liebreich-software/tap/zeroci`.
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -23,7 +23,9 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ![XRechnung & ZUGFeRD 15s Live KoSIT Validator Walkthrough](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.webp)
 
-## New in `v2.0.3`: EU CRA 90-Day Artifact Expiry Warning + Art. 14 (`ENISA EUVD / CISA KEV`), CycloneDX SBOM & EU AI Act CI Gate
+## New in `v2.0.4`: Zero-Egress `ci-security` Gate (ZeroCI `v1.2.1` AI-Reviewer CI Supply-Chain Defenses) + EU CRA Art. 14 & AI Act
+
+Enable `checks: "cra,ai-act,ci-security"` to run **100% local, zero-egress, `O(N)` zero-ReDoS GitHub Actions & AI-Reviewer CI supply-chain auditing** aligned with [`Liebreich-Software/zeroci@v1`](https://github.com/Liebreich-Software/zeroci) (`v1.2.1`): blocks `pull_request_target` / unguarded `issue_comment` PR-head checkouts (`ZC-GHA-002`), compound PR-title/comment shell & `github-script` injection (`ZC-GHA-003`), unpinned mutable `@main`/`@v1` refs (`ZC-GHA-001`), piped/direct remote execution (`curl|sh`, `bash <(curl)`, `irm|iex`, `ZC-GHA-010`), unauthenticated `slash-command-dispatch` / `issue_comment` workflows (`ZC-GHA-013`), and unsafe AI-reviewer CI flags (`--dangerously-skip-permissions`, `--yolo`, untrusted prompt injection, `ZC-GHA-014`). Need full 28-rule SARIF 2.1.0 + Dockerfile/Compose auditing? Pair directly with `uses: Liebreich-Software/zeroci@v1` (`v1.2.1`, verified live in this repository's CI!).
 
 > **⚠️ 90-Day GitHub Artifact Deletion vs. 10-Year EU CRA Retention (`3,562-Day` Gap):** GitHub Actions purges uploaded build artifacts after **90 days** (max 400 days on Enterprise). Under EU CRA Art. 13(10) / Annex VII, technical documentation (release SBOMs & vulnerability-handling records) must be retained for **at least 10 years** (`3,652` days).
 > - **Free zero-egress browser SBOM & 90-day expiry grader** (`1,874` CISA KEV / `585` ENISA EUVD CVEs, `connect-src 'self'`): <https://liebreichsoftware.com/tools/cra-vault/>
@@ -170,7 +172,8 @@ jobs:
 6. **`erechnung` / `erechnung-kosit`** — **XRechnung 3.0.2 & ZUGFeRD / Factur-X (EN 16931)** RAM-only XML/PDF invoice validator in CI (`erechnung-file` or `erechnung-glob` up to 10 fixtures; optional `kosit-mode: "true"` via KoSIT v1.6.3 with token).
 7. **`cra`** — **EU Cyber Resilience Act (CRA) Art. 14 / Annex VII** active-exploit CI gate (local SBOM/lockfile scan, private prefix stripping, `< 32 KiB` metadata check against live ENISA EUVD / CISA KEV / EPSS via `POST /api/v1/cra-enisa-check`, OpenVEX/CSAF + copy-paste ENISA SRP 24h draft).
 8. **`ai-act`** — **EU AI Act Art. 50 & Annex III/IV** local manifest check (transparency disclosures, risk class, model pinning & SHA-256 prompt-drift detection).
-9. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 89 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
+9. **`ci-security`** *(aliases: `zeroci`, `gha-security`)* — **100% local, zero-egress GitHub Actions & AI-Reviewer CI supply-chain check** (aligned with [`ZeroCI v1.2.1`](https://github.com/Liebreich-Software/zeroci): `ZC-GHA-001/002/003/010/013/014` blocking pwn-requests, PR-title/comment injection, unpinned `@main`/`@v1` refs, `curl|sh`/`irm|iex`, unauthenticated slash commands, and `--dangerously-skip-permissions`/`--yolo` AI reviewers).
+10. **`company-enrich`** — 4-in-1 **Global B2B Company & Vendor Enrichment** (up to 89 technology fingerprints, GLEIF LEI, EU VIES VAT, contacts & live ATS hiring velocity).
 
 Every signed response carries a deterministic **Ed25519 `proof` block** verifiable via `https://liebreichsoftware.com/.well-known/jwks.json`, `POST /api/v1/verify-attestation`, or offline in Python (`pip install liebreich`) and Node.js (`npx -y liebreich-mcp-compliance`).
 
@@ -203,7 +206,8 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 ## Related Liebreich Ecosystem
 
 - **Atlassian `Runs on Atlassian` Connect-EOS `31.01.2027` Suite (`19/19` Live Zero-Egress Forge Apps):** [Connect-EOS Migration Hub](https://liebreichsoftware.com/atlassian-connect-eos-migration/) · [20% DACH Partner Hub (Free 1–10u Sandbox)](https://liebreichsoftware.com/de/partner/atlassian/) · [Trust Center](https://liebreichsoftware.com/trust/) · [All 19 Apps](https://liebreichsoftware.com/apps/)
-- **8 Live JetBrains IDE Plugins (`v2027.2.2`–`v2027.2.3` Pro · `v1.0.3`–`v1.0.4` Lite · 100% Offline, Zero-Egress):** [XRechnung Lite (FREE · #37588 · `v1.0.4`)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131 · `v2027.2.3`)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Lite (#37739 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37739-zeroleak-secret--pii-guard-lite) · [ZeroLeak Pro (#37129 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG Lite (#37740 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37740-bfsg--wcag-2-2-aa-guard-lite) · [BFSG Pro (#37130 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2/DORA (#37721 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [dbt Studio (#37929)](https://plugins.jetbrains.com/plugin/37929-dbt-studio)
+- **13 Listed JetBrains IDE Plugins (100% Offline, Zero-Egress):** [XRechnung Lite (FREE · #37588 · `v1.0.4`)](https://plugins.jetbrains.com/plugin/37588-xrechnung-3-0--zugferd-validator-lite) · [XRechnung Pro (#37131 · `v2027.2.3`)](https://plugins.jetbrains.com/plugin/37131-xrechnung-3-0--zugferd-en-16931-live-validator) · [ZeroLeak Lite (#37739 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37739-zeroleak-secret--pii-guard-lite) · [ZeroLeak Pro (#37129 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37129-zeroleak-secret--pii-guard) · [BFSG Lite (#37740 · `v1.0.3`)](https://plugins.jetbrains.com/plugin/37740-bfsg--wcag-2-2-aa-guard-lite) · [BFSG Pro (#37130 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37130-bfsg--wcag-2-2-aa-live-guard) · [NIS2/DORA (#37721 · `v2027.2.2`)](https://plugins.jetbrains.com/plugin/37721-nis2--dora-live-compliance-guard) · [dbt Studio (#37929)](https://plugins.jetbrains.com/plugin/37929-dbt-studio) · [All JetBrains Plugins](https://liebreichsoftware.com/apps/jetbrains/)
+- **Zero-Egress CI/CD & AI-Reviewer Security Action (`@v1` -> `v1.2.1`, 28 Rules):** [`Liebreich-Software/zeroci`](https://github.com/Liebreich-Software/zeroci)
 - **Official Python SDK & AI Agent Tools (`PyPI`):** [`Liebreich-Software/liebreich-python`](https://github.com/Liebreich-Software/liebreich-python)
 - **Zero-Auth Remote MCP Server (`15` Tools) & Node CLI (`npm`):** [`Liebreich-Software/liebreich-mcp-compliance`](https://github.com/Liebreich-Software/liebreich-mcp-compliance) (`https://liebreichsoftware.com/api/v1/mcp`)
 - **Offline Browser-RAM XRechnung/ZUGFeRD Validator (0 Upload):** <https://liebreichsoftware.com/tools/de/xrechnung-zugferd-validator/>
@@ -219,4 +223,4 @@ MIT © [Liebreich Software](https://liebreichsoftware.com)
 
 - **Prepaid API & Agent Wallet (`€19` one-time, `500` Pro calls, never expires · Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.):** [liebreichsoftware.com/pricing/?plan=agent-credits-19](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)
 - **Air-Gapped Self-Host Docker Kit (`€490/yr` Single · `€1,490/yr` Agency · Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.):** [Liebreich-Software/liebreich-selfhost-kit](https://github.com/Liebreich-Software/liebreich-selfhost-kit) (KoSIT v1.6.3 E-Rechnung + Shopify ScriptTag Rescue)
-- **All `80` Fixed-Price SKUs (`18` Stripe Payment Methods):** [liebreichsoftware.com/pricing/](https://liebreichsoftware.com/pricing/)
+- **All `99` Fixed-Price SKUs (`18` Stripe Payment Methods):** [liebreichsoftware.com/pricing/](https://liebreichsoftware.com/pricing/)

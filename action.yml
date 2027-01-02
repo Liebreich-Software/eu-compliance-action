@@ -7,11 +7,11 @@ branding:
 
 inputs:
   url:
-    description: "Public staging/production URL or domain to audit (optional when running only local checks: cra, ai-act, erechnung, erechnung-kosit)."
+    description: "Public staging/production URL or domain to audit (optional when running only local checks: cra, ai-act, ci-security, erechnung, erechnung-kosit)."
     required: false
     default: ""
   checks:
-    description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung, erechnung-kosit, cra, ai-act (default: bfsg,dsgvo)"
+    description: "Comma-separated checks: bfsg, dsgvo, domain, website-360, nis2, company-enrich, erechnung, erechnung-kosit, cra, ai-act, ci-security (default: bfsg,dsgvo)"
     required: false
     default: "bfsg,dsgvo"
   erechnung-file:
@@ -104,6 +104,12 @@ outputs:
   ai-act-score:
     description: "EU AI Act Art. 50 / Annex III-IV readiness score (0-100)"
     value: ${{ steps.audit.outputs.ai_act_score }}
+  ci-security-score:
+    description: "Local ZeroCI v1.2.1-aligned GitHub Actions & AI-Reviewer CI supply-chain score (0-100)"
+    value: ${{ steps.audit.outputs.ci_security_score }}
+  ci-security-errors:
+    description: "Count of critical CI / AI-Reviewer supply-chain errors detected locally"
+    value: ${{ steps.audit.outputs.ci_security_errors }}
   enisa-srp-pack-path:
     description: "Path to generated ENISA SRP 24h copy-paste JSON pack (when triggered or requested)"
     value: ${{ steps.audit.outputs.enisa_srp_pack_path }}

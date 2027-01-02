@@ -24,12 +24,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 import ai_act_scanner
+import ci_security_scanner
 import cra_scanner
 
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.2"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.4"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
 ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) + KoSIT report -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
 CRA_RETENTION_WARNING = (
@@ -40,7 +41,7 @@ CRA_RETENTION_WARNING = (
     "Managed 10-year WORM Vault (€149/mo Founding, final price § 19 UStG): https://liebreichsoftware.com/cra-vault/"
 )
 MAX_ERECHNUNG_GLOB_FILES = 10
-LOCAL_ONLY_CHECKS = frozenset({"erechnung", "erechnung-kosit", "cra", "ai-act"})
+LOCAL_ONLY_CHECKS = frozenset({"erechnung", "erechnung-kosit", "cra", "ai-act", "ci-security"})
 
 
 class WalletExhaustedError(RuntimeError):
@@ -173,6 +174,12 @@ def _normalize_checks(raw_checks: str) -> list[str]:
         "ai-act": "ai-act",
         "ai_act": "ai-act",
         "aiact": "ai-act",
+        "ci-security": "ci-security",
+        "ci_security": "ci-security",
+        "zeroci": "ci-security",
+        "gha-security": "ci-security",
+        "gha_security": "ci-security",
+        "ci-supply-chain": "ci-security",
     }
     ordered: list[str] = []
     for token in raw_checks.split(","):
@@ -696,6 +703,27 @@ def run_gate(
                 for f in findings[:5]:
                     if isinstance(f, dict):
                         details.append(f"- **[AI Act `{f.get('ruleId')}`]** ({f.get('severity')}): {f.get('message')}")
+
+            elif chk == "ci-security":
+                res = ci_security_scanner.scan_ci_security(repo_root)
+                results_by_check["ci-security"] = res
+                score = int(res.get("ciSecurityScore") or 0)
+                grade = str(res.get("grade") or "—")
+                err_cnt = int(res.get("errors") or 0)
+                findings = res.get("findings") or []
+                write_output("ci_security_score", score, gh_output)
+                write_output("ci_security_errors", err_cnt, gh_output)
+                ok = (err_cnt == 0) and (score >= min_score)
+                if not ok:
+                    failed = True
+                md.append(
+                    f"| **CI & AI-Reviewer Supply-Chain (ZeroCI v1.2.1)** | `{score}/100` | **{grade}** | {len(findings)} ({err_cnt} err) | {'✅ PASS' if ok else '❌ FAIL'} |"
+                )
+                for f in findings[:8]:
+                    if isinstance(f, dict):
+                        details.append(
+                            f"- **[ZeroCI `{f.get('ruleId')}`]** ({str(f.get('severity') or '').upper()} · `{f.get('file')}:{f.get('line')}`): {f.get('title')} — {f.get('remediation')}"
+                        )
 
             elif chk == "company-enrich":
                 host = _extract_host(url)

@@ -184,7 +184,7 @@ Every signed response carries a deterministic **Ed25519 `proof` block** verifiab
 | Tier | Rate Limit | Copy-Paste HTML Fixes & Unmasked Data | Price |
 |---|---:|---|---|
 | **Free Public Tier** (no `api-key`) | `8 req/min` | Full scores + top 2 fixes + Ed25519 proofs | **€0** |
-| **[Prepaid Dev & Agent Wallet](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)** | **`120 req/min`** | **Full unmasked fixes & contacts** · `500` Pro calls (`€0.038/call`) · **never expires** | **€19 one-time** |
+| **[Prepaid Dev & Agent Wallet](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)** | **`120 req/min`** | **Full unmasked fixes & contacts** · `2,000` Pro calls (`€0.0095/call`) · **never expires** | **€19 one-time** |
 | **[Website Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39)** | One-time deliverable | All fixes + CSV + SHA-256 & Ed25519 seal | **€39 one-time** |
 | **[Compliance REST API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49)** | **`120 req/min`** | **Full unmasked fixes & contacts** · unlimited monthly CI/CD & REST calls | **€49 / month** |
 | **[360° Full-Site Audit Pack](https://liebreichsoftware.com/pricing/?plan=bundle-360-199)** | Up to 250 subpages | Full HTML/PDF + CSV + SHA-256 & Ed25519 seal | **€199 one-time** |
@@ -221,6 +221,6 @@ MIT © [Liebreich Software](https://liebreichsoftware.com)
 
 ## Direct Self-Serve Pricing & Air-Gapped Self-Host
 
-- **Prepaid API & Agent Wallet (`€19` one-time, `500` Pro calls, never expires · Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.):** [liebreichsoftware.com/pricing/?plan=agent-credits-19](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)
+- **Prepaid API & Agent Wallet (`€19` one-time, `2,000` Pro calls, never expires · Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.):** [liebreichsoftware.com/pricing/?plan=agent-credits-19](https://liebreichsoftware.com/pricing/?plan=agent-credits-19)
 - **Air-Gapped Self-Host Docker Kit (`€490/yr` Single · `€1,490/yr` Agency · Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.):** [Liebreich-Software/liebreich-selfhost-kit](https://github.com/Liebreich-Software/liebreich-selfhost-kit) (KoSIT v1.6.3 E-Rechnung + Shopify ScriptTag Rescue)
 - **All `99` Fixed-Price SKUs (`18` Stripe Payment Methods):** [liebreichsoftware.com/pricing/](https://liebreichsoftware.com/pricing/)

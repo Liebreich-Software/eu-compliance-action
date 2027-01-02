@@ -1,8 +1,10 @@
-# EU Compliance Gate — GitHub Action (`v2.0.2`)
+# EU Compliance Gate — GitHub Action (`v2.0.3`)
 
+[![Test Gate](https://github.com/Liebreich-Software/eu-compliance-action/actions/workflows/ci.yml/badge.svg)](https://github.com/Liebreich-Software/eu-compliance-action/actions/workflows/ci.yml)
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Install%20Action-238636.svg)](https://github.com/marketplace/actions/eu-website-compliance-gate-wcag-2-2-eaa-bfsg-gdpr-ed25519-proofs)
 
-> **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.2`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
+> **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.3`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
+> **Security & Procurement Review:** [1-Page Zero-Egress Security, GDPR AVV & Offline-Verification Dossier (PDF, 97 KB)](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf) · Local zero-install companions: `uvx liebreich xrechnung ./invoice.xml` · `npx -y liebreich-mcp-compliance audit https://example.com` · `brew install liebreich-software/tap/xrechnung-cli`.
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
@@ -18,7 +20,9 @@ Built and operated in Germany by **[Liebreich Software](https://liebreichsoftwar
 
 ---
 
-## New in `v2.0.2`: EU CRA 90-Day Artifact Expiry Warning + Art. 14 (`ENISA EUVD / CISA KEV`), CycloneDX SBOM & EU AI Act CI Gate
+![XRechnung & ZUGFeRD 15s Live KoSIT Validator Walkthrough](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.webp)
+
+## New in `v2.0.3`: EU CRA 90-Day Artifact Expiry Warning + Art. 14 (`ENISA EUVD / CISA KEV`), CycloneDX SBOM & EU AI Act CI Gate
 
 > **⚠️ 90-Day GitHub Artifact Deletion vs. 10-Year EU CRA Retention (`3,562-Day` Gap):** GitHub Actions purges uploaded build artifacts after **90 days** (max 400 days on Enterprise). Under EU CRA Art. 13(10) / Annex VII, technical documentation (release SBOMs & vulnerability-handling records) must be retained for **at least 10 years** (`3,652` days).
 > - **Free zero-egress browser SBOM & 90-day expiry grader** (`1,874` CISA KEV / `585` ENISA EUVD CVEs, `connect-src 'self'`): <https://liebreichsoftware.com/tools/cra-vault/>

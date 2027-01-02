@@ -30,9 +30,13 @@ import cra_scanner
 API_BASE = "https://liebreichsoftware.com/api/v1"
 JWKS_URL = "https://liebreichsoftware.com/.well-known/jwks.json"
 VERIFY_URL = "https://liebreichsoftware.com/verify/"
-USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.4"
+USER_AGENT = "Liebreich-EU-Compliance-GitHubAction/2.0.5"
 PR_COMMENT_MARKER = "<!-- liebreich-compliance-gate -->"
-ERECHNUNG_FIX_HINT = "Rejected e-invoice? €390 48h export fix (Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG.) + KoSIT report -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
+ERECHNUNG_FIX_HINT = (
+    "Rejected e-invoice? €19 Batch-25 Cross-Device GoBD ZIP / KoSIT v1.6.3 Report (§ 19 UStG): "
+    "https://liebreichsoftware.com/tools/de/xrechnung-zugferd-pruefen/?paket=erechnung-batch25-19#batch25-root | "
+    "€390 48h export fix -> https://liebreichsoftware.com/de/e-rechnung-48h-fix/?src=gh-action"
+)
 CRA_RETENTION_WARNING = (
     "GitHub Actions deletes uploaded CI artifacts after 90 days (max 400d Enterprise), leaving a 3,562-day gap vs. "
     "EU CRA Art. 13(10) / Annex VII 10-year (3,652-day) technical-file retention. "
@@ -76,8 +80,10 @@ def _default_post_json(
         err_txt = exc.read().decode("utf-8", errors="replace")
         if exc.code == 402:
             raise WalletExhaustedError(
-                "Prepaid Liebreich wallet has 0 credits remaining. Top up 500 Pro calls (€19 one-time, never expires): "
-                "https://liebreichsoftware.com/pricing/?plan=agent-credits-19&src=gh-action"
+                "Prepaid Liebreich wallet has 0 credits remaining. Top up 2,000 Pro calls (€19 one-time, never expires): "
+                "https://liebreichsoftware.com/pricing/?plan=agent-credits-19&src=gh-action#instant-checkout | "
+                "Annual Save 20% (€470.40/yr): https://liebreichsoftware.com/pricing/?plan=api-pro-49&billing_interval=year&src=gh-action#instant-checkout | "
+                "No card? Corporate Quote PDF (Net-14): https://liebreichsoftware.com/api/v1/checkout/quote-pdf?product_id=api-pro-49&billing_interval=year&lang=en"
             ) from exc
         raise RuntimeError(f"{path} HTTP {exc.code}: {err_txt}") from exc
 
@@ -810,7 +816,11 @@ def run_gate(
         q = urllib.parse.quote(url or target_label, safe="")
         md.extend([
             "",
-            f"> 💡 **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts** via instant Stripe checkout: **[€19 Prepaid Dev/Agent Wallet (500 Pro calls, never expires)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q}&src=gh-action)** · **[€39 Quick-Fix Remediation Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q}&src=gh-action)** · **[€49/mo API Pro](https://liebreichsoftware.com/pricing/?plan=api-pro-49&q={q}&src=gh-action)**.",
+            f"> **CI/CD Pro Tip:** Running on the public demo tier (`8 req/min`). Unlock **120 req/min + full copy-paste HTML fixes & unmasked contacts**: "
+            f"**[€19 Wallet (2,000 Pro calls, never expires)](https://liebreichsoftware.com/pricing/?plan=agent-credits-19&q={q}&src=gh-action#instant-checkout)** · "
+            f"**[€470.40/yr API Pro (Save 20%)](https://liebreichsoftware.com/pricing/?plan=api-pro-49&billing_interval=year&q={q}&src=gh-action#instant-checkout)** · "
+            f"**[No card? Ed25519 Quote PDF (Net-14)](https://liebreichsoftware.com/api/v1/checkout/quote-pdf?product_id=api-pro-49&billing_interval=year&lang=en)** · "
+            f"**[€39 Quick-Fix Pack](https://liebreichsoftware.com/pricing/?plan=quick-fix-39&q={q}&src=gh-action#instant-checkout)**.",
         ])
 
     summary_text = "\n".join(md) + "\n"

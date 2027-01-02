@@ -4,7 +4,8 @@
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-Install%20Action-238636.svg)](https://github.com/marketplace/actions/eu-website-compliance-gate-wcag-2-2-eaa-bfsg-gdpr-ed25519-proofs)
 
 > **Quick copy:** Recommended major tag is `uses: Liebreich-Software/eu-compliance-action@v2` (release `v2.0.3`). Legacy workflows pinned to `uses: Liebreich-Software/eu-compliance-action@v1` remain supported.
-> **Security & Procurement Review:** [1-Page Zero-Egress Security, GDPR AVV & Offline-Verification Dossier (PDF, 97 KB)](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf) · Local zero-install companions: `uvx liebreich xrechnung ./invoice.xml` · `npx -y liebreich-mcp-compliance audit https://example.com` · `brew install liebreich-software/tap/xrechnung-cli`.
+> **Enterprise Procurement & Security Review:** [1-Page Zero-Egress Security & GDPR AVV (PDF, 97 KB)](https://liebreichsoftware.com/assets/docs/liebreich-zero-egress-security-avv-2027.pdf) · [2-Page CAIQ-Lite v4.0.3 (PDF, 125 KB)](https://liebreichsoftware.com/assets/docs/liebreich-enterprise-caiq-lite-2027.pdf) · [CycloneDX 1.5 SBOM Index (JSON)](https://liebreichsoftware.com/assets/docs/liebreich-sbom-index-2027.json) · [15s Live Walkthrough MP4 (234 KB)](https://liebreichsoftware.com/assets/demos/demo_01_xrechnung_kosit_pdf.mp4) · [SECURITY.md](SECURITY.md).  
+> **Local zero-install companions:** `uvx liebreich xrechnung ./invoice.xml` · `npx -y liebreich-mcp-compliance audit https://example.com` · `brew install liebreich-software/tap/xrechnung-cli`.
 
 [![WCAG 2.2 AA · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=bfsg)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
 [![Cyber Hygiene · Liebreich](https://liebreichsoftware.com/api/v1/badge.svg?domain=liebreichsoftware.com&kind=cyber)](https://liebreichsoftware.com/verify/?domain=liebreichsoftware.com)
